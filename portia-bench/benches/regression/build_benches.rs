@@ -1,0 +1,126 @@
+//! What building costs: a benchmark for each entrypoint that creates a
+//! node, and for the fixed costs of a runtime and a build.
+//!
+//! Each entrypoint's benchmark is one build of `N` calls to it, into a
+//! fresh runtime (`empty`) and into the frame shape's 10,002 nodes
+//! (`frame`), so that a cost that grows with the graph shows. Setup builds
+//! what the calls consume, N of each since streams are affine, outside
+//! what is counted, and the body hands the runtime back, so its drop isn't
+//! counted either. Collection is manual, since a collection that falls due
+//! after a build would land in the count or not depending on how much
+//! everything else allocated.
+//!
+//! Every setup reserves the arena for the nodes its build makes. A build
+//! that crosses one of the arena's doublings moves every node already
+//! there, up to twice the instructions of the same build with room (RFD 3,
+//! and the arena-growth probe in the research notes). That is far
+//! past the gate's 5%, and whether a build crosses depends on every other
+//! node in the graph, so without the reservation a change to any
+//! entrypoint's node count could move every other entrypoint's benchmark.
+//! Reserved, an entrypoint's count moves only when the entrypoint does.
+//! We considered building on reused slots instead, freed by a collection
+//! in setup, which needs no API; but a fresh graph doesn't build on reused
+//! slots, so every entrypoint would be measured on a path the first build
+//! never takes.
+//!
+//! What growth costs isn't measured here. Most of it is the kernel
+//! remapping the arena's blocks and faulting in their pages, which
+//! callgrind doesn't count, so an instruction count sees a fraction of it,
+//! and a smaller fraction the larger the graph. It is a wall-clock
+//! question, for the shapes benches run by hand.
+//!
+//! `portia_bench::build`'s tests check that each benchmark's build makes
+//! the nodes it claims, at both sizes, and doesn't grow the arena.
+//!
+//! # Coverage
+//!
+//! Every entrypoint that creates a node, and the benchmark that measures
+//! it; `-` is none yet. A new entrypoint joins this list with its
+//! benchmark.
+//!
+//! On `Local`, each entrypoint:
+//!
+//! - `input`: `inputs`
+//! - `input_coalescing`: -
+//! - `input_cell`: -
+//! - `input_cell_coalescing`: -
+//! - `constant`: -
+//! - `never`: -
+//! - `cell_loop` and its `close`: -
+//! - `state_loop` and its `close`: -
+//! - `stream_loop` and its `close`: -
+//! - `share`: -
+//! - `node`: -
+//! - `hold`: -
+//! - `accumulate`: -
+//! - `accumulate_mut`: -
+//! - `scan`: -
+//! - `merge`: -
+//! - `or_else`: -
+//! - `unzip`: -
+//! - `split`: -
+//! - `defer`: -
+//! - `construct`: -
+//! - `map_cell`, on a `Cell` and on a `State`: -
+//! - `lift`, from two to six cells: -
+//! - `steps`: -
+//! - `steps_with_current`: -
+//! - `calm`: -
+//! - `switch_cell`, on a `Cell` and on a `State`: -
+//! - `switch_stream`: -
+//!
+//! On `Threaded`, through `Portable`, and inside a `construct` at
+//! transaction time, one entrypoint for each builder primitive, since the
+//! entrypoints share the primitives' code there:
+//!
+//! - `make`: -
+//! - `make_pair`: -
+//! - `make_switch_cell`: -
+//! - `make_switch_stream`: -
+//! - `make_construct`: -
+//! - `open_forward`: -
+//! - `close_cell`: -
+//! - `close_stream`: -
+//!
+//! The fixed costs: `Runtime::local`, `runtime_local`; an empty `build`,
+//! `empty_build`; an empty `build_anchored`, `empty_build_anchored`.
+
+use gungraun::{library_benchmark, library_benchmark_group};
+use std::hint::black_box;
+
+use portia::{Anchored, Runtime};
+use portia_bench::build::{Entry, Inputs, Size};
+
+#[library_benchmark]
+fn runtime_local() -> Runtime {
+    Runtime::local()
+}
+
+#[library_benchmark]
+#[bench::empty(args = (Size::Empty), setup = Size::runtime)]
+#[bench::frame(args = (Size::Frame), setup = Size::runtime)]
+fn empty_build(mut graph: Runtime) -> Runtime {
+    graph.build(|_| ());
+    graph
+}
+
+#[library_benchmark]
+#[bench::empty(args = (Size::Empty), setup = Size::runtime)]
+#[bench::frame(args = (Size::Frame), setup = Size::runtime)]
+fn empty_build_anchored(mut graph: Runtime) -> (Runtime, Anchored<()>) {
+    let anchored = graph.build_anchored(|_| ());
+    (graph, anchored)
+}
+
+#[library_benchmark]
+#[bench::empty(args = (Size::Empty), setup = Inputs::setup)]
+#[bench::frame(args = (Size::Frame), setup = Inputs::setup)]
+fn inputs(mut entry: Inputs) -> Inputs {
+    entry.run();
+    black_box(entry)
+}
+
+library_benchmark_group!(
+    name = build;
+    benchmarks = runtime_local, empty_build, empty_build_anchored, inputs
+);

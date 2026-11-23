@@ -5,6 +5,11 @@
 //! baseline on realistic per-node payloads of 50 to 100 nanoseconds; the
 //! trivial-payload numbers are reported as information. The UI shape needs
 //! switches and lands with them.
+//!
+//! [`build`] holds what the build benchmarks measure: one entrypoint's
+//! calls, into a graph of a given size.
+
+pub mod build;
 
 use std::cell::Cell as StdCell;
 use std::hint::black_box;

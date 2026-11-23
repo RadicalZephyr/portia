@@ -1,12 +1,7 @@
-//! Instruction-count benchmarks, run in CI as the regression gate.
-//!
-//! CI runs this twice in one job, first on the base commit and then on the
-//! head commit, so the second run is compared against the first and fails on a
-//! regression beyond the configured limit.
+//! The benchmark shapes driven through transactions, each with its build
+//! included.
 
-use gungraun::{
-    Callgrind, EventKind, LibraryBenchmarkConfig, library_benchmark, library_benchmark_group, main,
-};
+use gungraun::{library_benchmark, library_benchmark_group};
 use std::hint::black_box;
 
 use portia_bench::{FanOut, Frame, Shallow};
@@ -61,9 +56,3 @@ fn fan_out() -> u64 {
 }
 
 library_benchmark_group!(name = shapes; benchmarks = shallow, frame, frame_unbatched, fan_out);
-
-main!(
-    config = LibraryBenchmarkConfig::default()
-        .tool(Callgrind::default().soft_limits([(EventKind::Ir, 5.0)]).fail_fast(true));
-    library_benchmark_groups = shapes
-);
