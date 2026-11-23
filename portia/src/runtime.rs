@@ -1162,6 +1162,15 @@ impl<M: Mode> Runtime<M> {
         self.build.store.reserve(additional);
     }
 
+    /// Not API: the slots the arena holds before a build grows it, freed
+    /// ones included. For portia-bench's tests, which check that a
+    /// benchmark's build doesn't grow the arena it measures in.
+    #[cfg(feature = "bench-internals")]
+    #[doc(hidden)]
+    pub fn arena_capacity(&self) -> usize {
+        self.build.store.capacity()
+    }
+
     /// With `true`, collects after every unit, whatever the policy, so that
     /// a closure capture that should have been declared with
     /// [`depends`](crate::Builder::depends), or a token that left a transaction

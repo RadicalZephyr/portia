@@ -164,6 +164,24 @@ impl<M: Mode> Store<M> {
         self.ops.reserve(more);
         self.listeners.reserve(more);
     }
+
+    /// The slots the arena holds before a push grows it: the least of its
+    /// lists' capacities, since a push grows whichever is full first.
+    #[cfg(feature = "bench-internals")]
+    pub(crate) fn capacity(&self) -> usize {
+        [
+            self.hot.capacity(),
+            self.relations.capacity(),
+            self.cold.capacity(),
+            self.data.capacity(),
+            self.parts.capacity(),
+            self.ops.capacity(),
+            self.listeners.capacity(),
+        ]
+        .into_iter()
+        .min()
+        .unwrap_or(0)
+    }
 }
 
 /// Why a token does not name a live node of this graph.
