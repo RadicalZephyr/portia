@@ -49,18 +49,18 @@
 //! - `cell_loop` and its `close`: `cell_loop`
 //! - `state_loop` and its `close`: `state_loop`
 //! - `stream_loop` and its `close`: `stream_loop`
-//! - `share`: -
-//! - `node`: -
-//! - `hold`: -
-//! - `accumulate`: -
-//! - `accumulate_mut`: -
-//! - `scan`: -
-//! - `merge`: -
-//! - `or_else`: -
-//! - `unzip`: -
-//! - `split`: -
-//! - `defer`: -
-//! - `construct`: -
+//! - `share`: `share`
+//! - `node`: `node`
+//! - `hold`: `hold`
+//! - `accumulate`: `accumulate`
+//! - `accumulate_mut`: `accumulate_mut`
+//! - `scan`: `scan`
+//! - `merge`: `merge`
+//! - `or_else`: `or_else`
+//! - `unzip`: `unzip`
+//! - `split`: `split`
+//! - `defer`: `defer`
+//! - `construct`: `construct`
 //! - `map_cell`, on a `Cell` and on a `State`: -
 //! - `lift`, from two to six cells: -
 //! - `steps`: -
@@ -90,8 +90,9 @@ use std::hint::black_box;
 
 use portia::{Anchored, Runtime};
 use portia_bench::build::{
-    CellLoops, CoalescingInputCells, CoalescingInputs, Constants, Entry, InputCells, Inputs,
-    Nevers, Size, StateLoops, StreamLoops,
+    AccumulateMuts, Accumulates, CellLoops, CoalescingInputCells, CoalescingInputs, Constants,
+    Constructs, Defers, Entry, Holds, InputCells, Inputs, Merges, Nevers, Nodes, OrElses, Scans,
+    Shares, Size, Splits, StateLoops, StreamLoops, Unzips,
 };
 
 #[library_benchmark]
@@ -141,11 +142,25 @@ entry_bench!(never, Nevers);
 entry_bench!(cell_loop, CellLoops);
 entry_bench!(state_loop, StateLoops);
 entry_bench!(stream_loop, StreamLoops);
+entry_bench!(share, Shares);
+entry_bench!(node, Nodes);
+entry_bench!(hold, Holds);
+entry_bench!(accumulate, Accumulates);
+entry_bench!(accumulate_mut, AccumulateMuts);
+entry_bench!(scan, Scans);
+entry_bench!(merge, Merges);
+entry_bench!(or_else, OrElses);
+entry_bench!(unzip, Unzips);
+entry_bench!(split, Splits);
+entry_bench!(defer, Defers);
+entry_bench!(construct, Constructs);
 
 library_benchmark_group!(
     name = build;
     benchmarks =
         runtime_local, empty_build, empty_build_anchored,
         input, input_coalescing, input_cell, input_cell_coalescing, constant, never,
-        cell_loop, state_loop, stream_loop
+        cell_loop, state_loop, stream_loop,
+        share, node, hold, accumulate, accumulate_mut, scan, merge, or_else, unzip, split, defer,
+        construct
 );

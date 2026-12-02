@@ -7,8 +7,8 @@
 //! the regression bench's `build_benches` module.
 
 use portia::{
-    BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Local, Runtime, Source, State,
-    StateLoop, Stream, StreamLoop, Trace,
+    BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Local, Runtime, Shared, Source,
+    State, StateLoop, Stream, StreamLoop, Trace,
 };
 
 use crate::Frame;
@@ -199,6 +199,93 @@ entry!(
     },
 );
 
+entry!(
+    /// `share`, on a never: the chain node, with fan-out.
+    Shares, 1,
+    Stream<u64> => |b| b.never::<u64>(),
+    Shared<u64> => |b, s| s.share(b),
+);
+
+entry!(
+    /// `node`, on a never: the chain node.
+    Nodes, 1,
+    Stream<u64> => |b| b.never::<u64>(),
+    Stream<u64> => |b, s| s.node(b),
+);
+
+entry!(
+    /// `hold`, on a never.
+    Holds, 1,
+    Stream<u64> => |b| b.never::<u64>(),
+    Cell<u64> => |b, s| s.hold(b, 0u64),
+);
+
+entry!(
+    /// `accumulate`, on a never.
+    Accumulates, 1,
+    Stream<u64> => |b| b.never::<u64>(),
+    Cell<u64> => |b, s| s.accumulate(b, 0u64, |x, s: &u64| s ^ x),
+);
+
+entry!(
+    /// `accumulate_mut`, on a never.
+    AccumulateMuts, 1,
+    Stream<u64> => |b| b.never::<u64>(),
+    State<u64> => |b, s| s.accumulate_mut(b, 0u64, |x, s: &mut u64| *s ^= x),
+);
+
+entry!(
+    /// `scan`, on a never.
+    Scans, 1,
+    Stream<u64> => |b| b.never::<u64>(),
+    Stream<u64> => |b, s| s.scan(b, 0u64, |x, s: &u64| (x, s ^ x)),
+);
+
+entry!(
+    /// `merge`, of two nevers.
+    Merges, 1,
+    [Stream<u64>; 2] => |b| [b.never::<u64>(), b.never::<u64>()],
+    Stream<u64> => |b, [left, right]| left.merge(b, right, |x: u64, y| x.wrapping_add(y)),
+);
+
+entry!(
+    /// `or_else`, of two nevers.
+    OrElses, 1,
+    [Stream<u64>; 2] => |b| [b.never::<u64>(), b.never::<u64>()],
+    Stream<u64> => |b, [left, right]| left.or_else(b, right),
+);
+
+entry!(
+    /// `unzip`, on a never of pairs: the node that keeps each pair, and one
+    /// for each half.
+    Unzips, 3,
+    Stream<(u64, u64)> => |b| b.never::<(u64, u64)>(),
+    (Stream<u64>, Stream<u64>) => |b, s| s.unzip(b),
+);
+
+entry!(
+    /// `split`, on a never of vectors: the node that takes each vector, and
+    /// the one that emits its elements.
+    Splits, 2,
+    Stream<Vec<u64>> => |b| b.never::<Vec<u64>>(),
+    Stream<u64> => |b, s| s.split(b),
+);
+
+entry!(
+    /// `defer`, on a never: the node that takes each event, and the one
+    /// that emits it.
+    Defers, 2,
+    Stream<u64> => |b| b.never::<u64>(),
+    Stream<u64> => |b, s| s.defer(b),
+);
+
+entry!(
+    /// `construct`, on a never: the node, without its closure ever running.
+    Constructs, 1,
+    Stream<u64> => |b| b.never::<u64>(),
+    Stream<u64> => |b, s| s.construct(b, |_, x: u64| x),
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -267,5 +354,65 @@ mod tests {
     #[test]
     fn stream_loops_make_their_nodes() {
         makes_its_nodes::<StreamLoops>();
+    }
+
+    #[test]
+    fn shares_make_their_nodes() {
+        makes_its_nodes::<Shares>();
+    }
+
+    #[test]
+    fn nodes_make_their_nodes() {
+        makes_its_nodes::<Nodes>();
+    }
+
+    #[test]
+    fn holds_make_their_nodes() {
+        makes_its_nodes::<Holds>();
+    }
+
+    #[test]
+    fn accumulates_make_their_nodes() {
+        makes_its_nodes::<Accumulates>();
+    }
+
+    #[test]
+    fn accumulate_muts_make_their_nodes() {
+        makes_its_nodes::<AccumulateMuts>();
+    }
+
+    #[test]
+    fn scans_make_their_nodes() {
+        makes_its_nodes::<Scans>();
+    }
+
+    #[test]
+    fn merges_make_their_nodes() {
+        makes_its_nodes::<Merges>();
+    }
+
+    #[test]
+    fn or_elses_make_their_nodes() {
+        makes_its_nodes::<OrElses>();
+    }
+
+    #[test]
+    fn unzips_make_their_nodes() {
+        makes_its_nodes::<Unzips>();
+    }
+
+    #[test]
+    fn splits_make_their_nodes() {
+        makes_its_nodes::<Splits>();
+    }
+
+    #[test]
+    fn defers_make_their_nodes() {
+        makes_its_nodes::<Defers>();
+    }
+
+    #[test]
+    fn constructs_make_their_nodes() {
+        makes_its_nodes::<Constructs>();
     }
 }
