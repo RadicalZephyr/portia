@@ -32,6 +32,26 @@
 //! `portia_bench::build`'s tests check that each benchmark's build makes
 //! the nodes it claims, at both sizes, and doesn't grow the arena.
 //!
+//! # When a count moves
+//!
+//! A count here can move when nothing its benchmark runs has changed. The
+//! bench profile's fat LTO and single codegen unit take away one cause,
+//! how rustc splits a crate into units, but LLVM's inlining still depends
+//! on the whole program. The main remaining cause is how many places call
+//! a function: one with a single caller is usually inlined into it, and
+//! one with several often isn't. Callers include every instantiation of a
+//! generic, so a new benchmark that calls `never::<Vec<u64>>` gives
+//! `Builder::make::<DefaultNode>` a second caller and moves `never`'s own
+//! benchmark, by about 12% when that happened. No boundary in the
+//! benchmark helps: the inlining that moves is inside portia.
+//!
+//! So a moved count is something to explain before it's a regression.
+//! Gungraun keeps each benchmark's callgrind output under
+//! `target/gungraun`, with one file per saved baseline, and
+//! `callgrind_annotate` on the old and new files lists the cost of each
+//! function. A function that appears in one list and not the other is
+//! usually the answer: it was inlined in one build and not in the other.
+//!
 //! # Coverage
 //!
 //! Every entrypoint that creates a node, and the benchmark that measures
