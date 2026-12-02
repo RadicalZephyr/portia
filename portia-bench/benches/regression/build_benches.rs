@@ -40,15 +40,15 @@
 //!
 //! On `Local`, each entrypoint:
 //!
-//! - `input`: `inputs`
-//! - `input_coalescing`: -
-//! - `input_cell`: -
-//! - `input_cell_coalescing`: -
-//! - `constant`: -
-//! - `never`: -
-//! - `cell_loop` and its `close`: -
-//! - `state_loop` and its `close`: -
-//! - `stream_loop` and its `close`: -
+//! - `input`: `input`
+//! - `input_coalescing`: `input_coalescing`
+//! - `input_cell`: `input_cell`
+//! - `input_cell_coalescing`: `input_cell_coalescing`
+//! - `constant`: `constant`
+//! - `never`: `never`
+//! - `cell_loop` and its `close`: `cell_loop`
+//! - `state_loop` and its `close`: `state_loop`
+//! - `stream_loop` and its `close`: `stream_loop`
 //! - `share`: -
 //! - `node`: -
 //! - `hold`: -
@@ -89,7 +89,10 @@ use gungraun::{library_benchmark, library_benchmark_group};
 use std::hint::black_box;
 
 use portia::{Anchored, Runtime};
-use portia_bench::build::{Entry, Inputs, Size};
+use portia_bench::build::{
+    CellLoops, CoalescingInputCells, CoalescingInputs, Constants, Entry, InputCells, Inputs,
+    Nevers, Size, StateLoops, StreamLoops,
+};
 
 #[library_benchmark]
 fn runtime_local() -> Runtime {
@@ -112,15 +115,37 @@ fn empty_build_anchored(mut graph: Runtime) -> (Runtime, Anchored<()>) {
     (graph, anchored)
 }
 
-#[library_benchmark]
-#[bench::empty(args = (Size::Empty), setup = Inputs::setup)]
-#[bench::frame(args = (Size::Frame), setup = Inputs::setup)]
-fn inputs(mut entry: Inputs) -> Inputs {
-    entry.run();
-    black_box(entry)
+/// A benchmark of one entry at both sizes, named for its entrypoint.
+///
+/// The setup is named through `self::`: from gungraun 0.20, `#[bench]` can't
+/// resolve a setup that arrives as a bare `macro_rules!` argument, and a path
+/// through `self::` resolves.
+macro_rules! entry_bench {
+    ($name:ident, $entry:ident) => {
+        #[library_benchmark]
+        #[bench::empty(args = (Size::Empty), setup = self::$entry::setup)]
+        #[bench::frame(args = (Size::Frame), setup = self::$entry::setup)]
+        fn $name(mut entry: $entry) -> $entry {
+            entry.run();
+            black_box(entry)
+        }
+    };
 }
+
+entry_bench!(input, Inputs);
+entry_bench!(input_coalescing, CoalescingInputs);
+entry_bench!(input_cell, InputCells);
+entry_bench!(input_cell_coalescing, CoalescingInputCells);
+entry_bench!(constant, Constants);
+entry_bench!(never, Nevers);
+entry_bench!(cell_loop, CellLoops);
+entry_bench!(state_loop, StateLoops);
+entry_bench!(stream_loop, StreamLoops);
 
 library_benchmark_group!(
     name = build;
-    benchmarks = runtime_local, empty_build, empty_build_anchored, inputs
+    benchmarks =
+        runtime_local, empty_build, empty_build_anchored,
+        input, input_coalescing, input_cell, input_cell_coalescing, constant, never,
+        cell_loop, state_loop, stream_loop
 );

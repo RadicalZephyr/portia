@@ -6,7 +6,10 @@
 //! nodes the calls make; its run is the measured build. The reasons are in
 //! the regression bench's `build_benches` module.
 
-use portia::{Builder, CollectionPolicy, Input, Runtime, Stream};
+use portia::{
+    BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Local, Runtime, Source, State,
+    StateLoop, Stream, StreamLoop, Trace,
+};
 
 use crate::Frame;
 
@@ -51,43 +54,150 @@ pub trait Entry: Sized {
     fn runtime(&self) -> &Runtime;
 }
 
-/// The runtime an entry's setup starts from: `size`, with room for its
-/// calls' nodes.
-fn reserved<E: Entry>(size: Size) -> Runtime {
-    let mut graph = size.runtime();
-    graph.reserve_nodes(N * E::NODES);
-    graph
-}
-
-/// `input`: N inputs, kept so the build drops nothing.
-pub struct Inputs {
+/// N calls to one entrypoint: the runtime, a prerequisite for each call,
+/// and what each call made, kept so the measured build drops nothing.
+pub struct Calls<P, M> {
     graph: Runtime,
-    made: Vec<(Stream<u64>, Input<u64>)>,
+    prerequisites: Vec<P>,
+    made: Vec<M>,
 }
 
-impl Entry for Inputs {
-    const NODES: usize = 1;
-
-    fn setup(size: Size) -> Self {
-        Inputs {
-            graph: reserved::<Self>(size),
+impl<P: Trace + 'static, M> Calls<P, M> {
+    /// A runtime of `size` with N prerequisites made by `prerequisite` in
+    /// one build, and room reserved for `nodes` nodes a call.
+    fn new(
+        size: Size,
+        nodes: usize,
+        mut prerequisite: impl FnMut(&mut BuildContext<Local>) -> P,
+    ) -> Self {
+        let mut graph = size.runtime();
+        let prerequisites = graph.build(|b| (0..N).map(|_| prerequisite(b)).collect());
+        graph.reserve_nodes(N * nodes);
+        Calls {
+            graph,
+            prerequisites,
             made: Vec::with_capacity(N),
         }
     }
 
-    fn run(&mut self) {
-        let made = &mut self.made;
+    /// The measured build: `call` on each prerequisite.
+    fn run(&mut self, mut call: impl FnMut(&mut BuildContext<Local>, P) -> M) {
+        let (prerequisites, made) = (&mut self.prerequisites, &mut self.made);
         self.graph.build(|b| {
-            for _ in 0..N {
-                made.push(b.input::<u64>());
+            for p in prerequisites.drain(..) {
+                made.push(call(b, p));
             }
         });
     }
-
-    fn runtime(&self) -> &Runtime {
-        &self.graph
-    }
 }
+
+/// An entrypoint's [`Entry`]: its node count, the prerequisite each call
+/// consumes, and the call.
+macro_rules! entry {
+    (
+        $(#[$doc:meta])*
+        $name:ident, $nodes:expr,
+        $p:ty => |$pb:ident| $prerequisite:expr,
+        $m:ty => |$b:ident, $arg:pat_param| $call:expr $(,)?
+    ) => {
+        $(#[$doc])*
+        pub struct $name(Calls<$p, $m>);
+
+        impl Entry for $name {
+            const NODES: usize = $nodes;
+
+            fn setup(size: Size) -> Self {
+                $name(Calls::new(size, Self::NODES, |$pb| $prerequisite))
+            }
+
+            fn run(&mut self) {
+                self.0.run(|$b, $arg| $call);
+            }
+
+            fn runtime(&self) -> &Runtime {
+                &self.0.graph
+            }
+        }
+    };
+}
+
+entry!(
+    /// `input`.
+    Inputs, 1,
+    () => |_b| (),
+    (Stream<u64>, Input<u64>) => |b, ()| b.input::<u64>(),
+);
+
+entry!(
+    /// `input_coalescing`.
+    CoalescingInputs, 1,
+    () => |_b| (),
+    (Stream<u64>, Input<u64>) => |b, ()| b.input_coalescing(|x: u64, y| x.wrapping_add(y)),
+);
+
+entry!(
+    /// `input_cell`: the input and the hold over it.
+    InputCells, 2,
+    () => |_b| (),
+    (Cell<u64>, Input<u64>) => |b, ()| b.input_cell(0u64),
+);
+
+entry!(
+    /// `input_cell_coalescing`: the input and the hold over it.
+    CoalescingInputCells, 2,
+    () => |_b| (),
+    (Cell<u64>, Input<u64>) => |b, ()| b.input_cell_coalescing(0u64, |x: u64, y| x.wrapping_add(y)),
+);
+
+entry!(
+    /// `constant`.
+    Constants, 1,
+    () => |_b| (),
+    Cell<u64> => |b, ()| b.constant(0u64),
+);
+
+entry!(
+    /// `never`.
+    Nevers, 1,
+    () => |_b| (),
+    Stream<u64> => |b, ()| b.never::<u64>(),
+);
+
+entry!(
+    /// `cell_loop` and its `close`, on a constant: the forward is a node of
+    /// its own besides its definition.
+    CellLoops, 1,
+    Cell<u64> => |b| b.constant(0u64),
+    Cell<u64> => |b, definition| {
+        let (forward, closer): (Cell<u64>, CellLoop<u64>) = b.cell_loop();
+        closer.close(b, definition);
+        forward
+    },
+);
+
+entry!(
+    /// `state_loop` and its `close`, on an in-place accumulator's state:
+    /// the forward is a node of its own besides its definition.
+    StateLoops, 1,
+    State<u64> => |b| b.never::<u64>().accumulate_mut(b, 0u64, |x, s: &mut u64| *s ^= x),
+    State<u64> => |b, definition| {
+        let (forward, closer): (State<u64>, StateLoop<u64>) = b.state_loop();
+        closer.close(b, definition);
+        forward
+    },
+);
+
+entry!(
+    /// `stream_loop` and its `close`, on an input's stream: the forward is
+    /// the node the definition's chain is fused into.
+    StreamLoops, 1,
+    Stream<u64> => |b| b.input::<u64>().0,
+    Stream<u64> => |b, definition| {
+        let (forward, closer): (Stream<u64>, StreamLoop<u64>) = b.stream_loop();
+        closer.close(b, definition);
+        forward
+    },
+);
 
 #[cfg(test)]
 mod tests {
@@ -117,5 +227,45 @@ mod tests {
     #[test]
     fn inputs_make_their_nodes() {
         makes_its_nodes::<Inputs>();
+    }
+
+    #[test]
+    fn coalescing_inputs_make_their_nodes() {
+        makes_its_nodes::<CoalescingInputs>();
+    }
+
+    #[test]
+    fn input_cells_make_their_nodes() {
+        makes_its_nodes::<InputCells>();
+    }
+
+    #[test]
+    fn coalescing_input_cells_make_their_nodes() {
+        makes_its_nodes::<CoalescingInputCells>();
+    }
+
+    #[test]
+    fn constants_make_their_nodes() {
+        makes_its_nodes::<Constants>();
+    }
+
+    #[test]
+    fn nevers_make_their_nodes() {
+        makes_its_nodes::<Nevers>();
+    }
+
+    #[test]
+    fn cell_loops_make_their_nodes() {
+        makes_its_nodes::<CellLoops>();
+    }
+
+    #[test]
+    fn state_loops_make_their_nodes() {
+        makes_its_nodes::<StateLoops>();
+    }
+
+    #[test]
+    fn stream_loops_make_their_nodes() {
+        makes_its_nodes::<StreamLoops>();
     }
 }
