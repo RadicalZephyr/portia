@@ -14,5 +14,8 @@ portia.workspace = true
 # The strategies of `generate` are library code.
 proptest.workspace = true
 
-[lints]
-workspace = true
+# Internal and unpublished, so no reader needs `# Errors` and `# Panics`
+# sections here; the workspace's other doc lints still apply.
+[lints.clippy]
+doc_markdown = "warn"
+too_long_first_doc_paragraph = "warn"
