@@ -489,6 +489,12 @@ impl<M: Mode> Runtime<M> {
     }
 
     /// [`send`](Runtime::send), returning the error instead of panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SendError::Stale`] on a collected input,
+    /// [`SendError::ForeignGraph`] on a foreign token, and
+    /// [`SendError::Poisoned`] on a poisoned graph. Nothing is sent.
     pub fn try_send<A: 'static>(&mut self, input: Input<A>, value: A) -> Result<(), SendError>
     where
         M: Accepts<A>,
@@ -559,6 +565,10 @@ impl<M: Mode> Runtime<M> {
 
     /// [`transaction`](Runtime::transaction), returning the error instead of
     /// panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PoisonedError`] on a poisoned graph, and `f` doesn't run.
     pub fn try_transaction<R>(
         &mut self,
         f: impl FnOnce(&mut Transaction<'_, M>) -> R,
@@ -613,6 +623,12 @@ impl<M: Mode> Runtime<M> {
     }
 
     /// [`listen`](Runtime::listen), returning the error instead of panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Stale`] on a collected node,
+    /// [`TokenError::ForeignGraph`] on a foreign token, and
+    /// [`TokenError::Poisoned`] on a poisoned graph.
     pub fn try_listen<S, F>(&mut self, source: S, f: F) -> Result<Listener, TokenError>
     where
         S: Node,
@@ -650,6 +666,12 @@ impl<M: Mode> Runtime<M> {
 
     /// [`listen_cell`](Runtime::listen_cell), returning the error instead of
     /// panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Stale`] on a collected node,
+    /// [`TokenError::ForeignGraph`] on a foreign token, and
+    /// [`TokenError::Poisoned`] on a poisoned graph. `f` doesn't run.
     pub fn try_listen_cell<C, F>(&mut self, cell: C, mut f: F) -> Result<Listener, TokenError>
     where
         C: CellRef,
@@ -681,6 +703,12 @@ impl<M: Mode> Runtime<M> {
 
     /// [`listen_steps`](Runtime::listen_steps), returning the error instead of
     /// panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Stale`] on a collected node,
+    /// [`TokenError::ForeignGraph`] on a foreign token, and
+    /// [`TokenError::Poisoned`] on a poisoned graph.
     pub fn try_listen_steps<C, F>(&mut self, cell: C, f: F) -> Result<Listener, TokenError>
     where
         C: CellRef,
@@ -714,6 +742,12 @@ impl<M: Mode> Runtime<M> {
 
     /// [`listen_once`](Runtime::listen_once), returning the error instead of
     /// panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Stale`] on a collected node,
+    /// [`TokenError::ForeignGraph`] on a foreign token, and
+    /// [`TokenError::Poisoned`] on a poisoned graph.
     pub fn try_listen_once<S, F>(&mut self, source: S, f: F) -> Result<Listener, TokenError>
     where
         S: Node,
@@ -744,6 +778,12 @@ impl<M: Mode> Runtime<M> {
 
     /// [`listen_cell_once`](Runtime::listen_cell_once), returning the error
     /// instead of panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Stale`] on a collected node,
+    /// [`TokenError::ForeignGraph`] on a foreign token, and
+    /// [`TokenError::Poisoned`] on a poisoned graph. `f` doesn't run.
     pub fn try_listen_cell_once<C, F>(&mut self, cell: C, f: F) -> Result<Listener, TokenError>
     where
         C: CellRef,
@@ -1065,6 +1105,12 @@ impl<M: Mode> Runtime<M> {
 
     /// [`anchor`](Runtime::anchor), returning the error instead of panicking.
     /// A value with a stale or foreign token anchors nothing, and is dropped.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Stale`] if a token in `value` names a collected
+    /// node, [`TokenError::ForeignGraph`] if one is foreign, and
+    /// [`TokenError::Poisoned`] on a poisoned graph.
     pub fn try_anchor<T: Trace>(&mut self, value: T) -> Result<Anchored<T>, TokenError> {
         let mut tracer = Tracer::new();
         value.trace(&mut tracer);
@@ -1109,6 +1155,12 @@ impl<M: Mode> Runtime<M> {
     }
 
     /// [`sample`](Runtime::sample), returning the error instead of panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TokenError::Stale`] on a collected node,
+    /// [`TokenError::ForeignGraph`] on a foreign token, and
+    /// [`TokenError::Poisoned`] on a poisoned graph.
     pub fn try_sample<C: CellRef>(&self, cell: C) -> Result<&C::Value, TokenError> {
         let i = self.lookup(cell.token())?;
         Ok(self.build.value::<C::Value>(i))
@@ -1135,6 +1187,10 @@ impl<M: Mode> Runtime<M> {
 
     /// [`collect_garbage`](Runtime::collect_garbage), returning the error
     /// instead of panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PoisonedError`] on a poisoned graph, and collects nothing.
     pub fn try_collect_garbage(&mut self) -> Result<(), PoisonedError> {
         if self.poisoned() {
             return Err(PoisonedError);
@@ -1256,6 +1312,15 @@ impl<M: Mode> Runtime<M> {
     /// [`pump`](Runtime::pump), returning the error instead of panicking. The
     /// first slot, unit or call that fails is dropped, and the error
     /// returned; the rest stay pending for the next call.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`PumpError::Poisoned`] on a poisoned graph, and runs nothing.
+    /// Otherwise it stops at the first slot, unit or call that fails, and
+    /// returns [`PumpError::Stale`] if it names a collected node,
+    /// [`PumpError::DoubleSend`] if it sends twice to a non-coalescing input,
+    /// or [`PumpError::ForeignGraph`] if a queued transaction sends with a
+    /// foreign token.
     pub fn try_pump(&mut self) -> Result<(), PumpError> {
         if self.poisoned() {
             return Err(PumpError::Poisoned);
@@ -1622,6 +1687,13 @@ impl<M: Mode> Transaction<'_, M> {
 
     /// [`send`](Transaction::send), returning the error instead of panicking.
     /// After an error the transaction goes on without the refused value.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TransactionSendError::Stale`] on a collected input,
+    /// [`TransactionSendError::ForeignGraph`] on a foreign token, and
+    /// [`TransactionSendError::DoubleSend`] on a second send to a
+    /// non-coalescing input.
     pub fn try_send<A: 'static>(
         &mut self,
         input: Input<A>,
@@ -1666,6 +1738,11 @@ impl<M: Mode> Transaction<'_, M> {
 
     /// [`listen_once`](Transaction::listen_once), returning the error
     /// instead of panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TransactionListenError::Stale`] on a collected node and
+    /// [`TransactionListenError::ForeignGraph`] on a foreign token.
     pub fn try_listen_once<S, F>(&mut self, source: S, f: F) -> Result<(), TransactionListenError>
     where
         S: Node,
@@ -1696,6 +1773,11 @@ impl<M: Mode> Transaction<'_, M> {
 
     /// [`listen_cell_once`](Transaction::listen_cell_once), returning the
     /// error instead of panicking.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TransactionListenError::Stale`] on a collected node and
+    /// [`TransactionListenError::ForeignGraph`] on a foreign token.
     pub fn try_listen_cell_once<C, F>(
         &mut self,
         cell: C,
@@ -2022,6 +2104,14 @@ impl RemoteIo {
     /// A waiting send keeps nothing alive, as an [`Io`]'s doesn't. Whether
     /// the input is collected by the time the driver pumps is graph
     /// knowledge, found at the pump.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoError::Gone`] if the runtime
+    /// was dropped, [`IoError::Poisoned`] if the runtime is poisoned,
+    /// [`IoError::FromGraphCode`] if called from graph code, and
+    /// [`IoError::ForeignGraph`] on a foreign token. A collected input isn't an
+    /// error here: the pump finds it.
     pub fn send<A: Send + 'static>(&self, input: Input<A>, value: A) -> Result<(), IoError> {
         self.check(&[input.token])?;
         Ok(self.unit(Box::new(move |tx: &mut RemoteTransaction<'_>| {
@@ -2034,6 +2124,14 @@ impl RemoteIo {
     /// sends are simultaneous. The closure is I/O code: it has no graph
     /// access, and its order of sends does not matter. Like a send, it
     /// keeps nothing alive while it waits.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoTransactionError::Gone`] if
+    /// the runtime was dropped, [`IoTransactionError::Poisoned`] if the runtime
+    /// is poisoned, and [`IoTransactionError::FromGraphCode`] if called from
+    /// graph code. A foreign token in `f` isn't an error here: the pump finds
+    /// it, as [`PumpError::ForeignGraph`](crate::PumpError::ForeignGraph).
     pub fn transaction<F>(&self, f: F) -> Result<(), IoTransactionError>
     where
         F: FnOnce(&mut RemoteTransaction<'_>) + Send + 'static,
@@ -2046,6 +2144,14 @@ impl RemoteIo {
     /// [`Listener`] comes back now, the registration runs on the driver at
     /// the next pump, and dropping the listener first cancels it. The
     /// listener runs on the driver's thread, so it must be `Send`.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoError::Gone`] if the runtime
+    /// was dropped, [`IoError::Poisoned`] if the runtime is poisoned,
+    /// [`IoError::FromGraphCode`] if called from graph code, and
+    /// [`IoError::ForeignGraph`] on a foreign token. A collected node isn't an
+    /// error here: the pump finds it.
     pub fn listen<S, F>(&self, source: S, f: F) -> Result<Listener, IoError>
     where
         S: Node + Send,
@@ -2059,6 +2165,14 @@ impl RemoteIo {
 
     /// Listens to a cell, as [`Io::listen_cell`] does: the first call, with
     /// the current value, runs on the driver at the next pump.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoError::Gone`] if the runtime
+    /// was dropped, [`IoError::Poisoned`] if the runtime is poisoned,
+    /// [`IoError::FromGraphCode`] if called from graph code, and
+    /// [`IoError::ForeignGraph`] on a foreign token. A collected cell isn't an
+    /// error here: the pump finds it.
     pub fn listen_cell<C, F>(&self, cell: C, f: F) -> Result<Listener, IoError>
     where
         C: CellRef + Send,
@@ -2075,6 +2189,14 @@ impl RemoteIo {
     }
 
     /// Listens to a cell's steps, as [`Io::listen_steps`] does.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoError::Gone`] if the runtime
+    /// was dropped, [`IoError::Poisoned`] if the runtime is poisoned,
+    /// [`IoError::FromGraphCode`] if called from graph code, and
+    /// [`IoError::ForeignGraph`] on a foreign token. A collected cell isn't an
+    /// error here: the pump finds it.
     pub fn listen_steps<C, F>(&self, cell: C, f: F) -> Result<Listener, IoError>
     where
         C: CellRef + Send,
@@ -2092,6 +2214,14 @@ impl RemoteIo {
 
     /// Listens to a stream's next event only, as [`Io::listen_once`] does.
     /// The listener runs on the driver's thread, so it must be `Send`.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoError::Gone`] if the runtime
+    /// was dropped, [`IoError::Poisoned`] if the runtime is poisoned,
+    /// [`IoError::FromGraphCode`] if called from graph code, and
+    /// [`IoError::ForeignGraph`] on a foreign token. A collected node isn't an
+    /// error here: the pump finds it.
     pub fn listen_once<S, F>(&self, source: S, f: F) -> Result<Listener, IoError>
     where
         S: Node + Send,
@@ -2109,6 +2239,14 @@ impl RemoteIo {
 
     /// Hears a cell's value once, as [`Io::listen_cell_once`] does: `f`
     /// runs on the driver at the next pump, so it must be `Send`.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoError::Gone`] if the runtime
+    /// was dropped, [`IoError::Poisoned`] if the runtime is poisoned,
+    /// [`IoError::FromGraphCode`] if called from graph code, and
+    /// [`IoError::ForeignGraph`] on a foreign token. A collected cell isn't an
+    /// error here: the pump finds it.
     pub fn listen_cell_once<C, F>(&self, cell: C, f: F) -> Result<Listener, IoError>
     where
         C: CellRef + Send,
@@ -2127,6 +2265,14 @@ impl RemoteIo {
     /// cross to the driver, so the value needn't be `Send`; the
     /// [`Anchored`] that carries it stays on this thread, or goes where
     /// `T` can.
+    ///
+    /// # Errors
+    ///
+    /// Refuses the call, queuing nothing, with [`IoError::Gone`] if the runtime
+    /// was dropped, [`IoError::Poisoned`] if the runtime is poisoned,
+    /// [`IoError::FromGraphCode`] if called from graph code, and
+    /// [`IoError::ForeignGraph`] on a foreign token in `value`. A collected
+    /// node isn't an error here: the pump finds it.
     pub fn anchor<T: Trace>(&self, value: T) -> Result<Anchored<T>, IoError> {
         let mut tracer = Tracer::new();
         value.trace(&mut tracer);
