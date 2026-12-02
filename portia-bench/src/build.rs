@@ -7,8 +7,8 @@
 //! the regression bench's `build_benches` module.
 
 use portia::{
-    BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Local, Runtime, Shared, Source,
-    State, StateLoop, Stream, StreamLoop, Trace,
+    BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Lift, Local, Runtime, Shared,
+    Source, State, StateLoop, Stream, StreamLoop, Trace,
 };
 
 use crate::Frame;
@@ -286,6 +286,97 @@ entry!(
     Stream<u64> => |b, s| s.construct(b, |_, x: u64| x),
 );
 
+/// A cell for a call to consume: a hold over a never.
+fn cell(b: &mut BuildContext<Local>) -> Cell<u64> {
+    b.never::<u64>().hold(b, 0u64)
+}
+
+/// A state for a call to consume: an in-place accumulator's, over a never.
+fn state(b: &mut BuildContext<Local>) -> State<u64> {
+    b.never::<u64>()
+        .accumulate_mut(b, 0u64, |x, s: &mut u64| *s ^= x)
+}
+
+entry!(
+    /// `map_cell` on a `Cell`.
+    MapCells, 1,
+    Cell<u64> => |b| cell(b),
+    Cell<u64> => |b, c| c.map_cell(b, |x: &u64| x ^ 1),
+);
+
+entry!(
+    /// `map_cell` on a `State`.
+    MapStates, 1,
+    State<u64> => |b| state(b),
+    State<u64> => |b, s| s.map_cell(b, |x: &u64| x ^ 1),
+);
+
+entry!(
+    /// `lift` of two cells.
+    Lift2s, 1,
+    [Cell<u64>; 2] => |b| [cell(b), cell(b)],
+    Cell<u64> => |b, [c0, c1]| (c0, c1).lift(b, |x: &u64, y: &u64| x ^ y),
+);
+
+entry!(
+    /// `lift` of six cells.
+    Lift6s, 1,
+    [Cell<u64>; 6] => |b| [cell(b), cell(b), cell(b), cell(b), cell(b), cell(b)],
+    Cell<u64> => |b, [c0, c1, c2, c3, c4, c5]| (c0, c1, c2, c3, c4, c5)
+        .lift(b, |a: &u64, b: &u64, c: &u64, d: &u64, e: &u64, f: &u64| a ^ b ^ c ^ d ^ e ^ f),
+);
+
+entry!(
+    /// `steps`.
+    Steps, 1,
+    Cell<u64> => |b| cell(b),
+    Stream<u64> => |b, c| c.steps(b),
+);
+
+entry!(
+    /// `steps_with_current`.
+    StepsWithCurrents, 1,
+    Cell<u64> => |b| cell(b),
+    Stream<u64> => |b, c| c.steps_with_current(b),
+);
+
+entry!(
+    /// `calm`: its steps, and the hold of the ones that changed.
+    Calms, 2,
+    Cell<u64> => |b| cell(b),
+    Cell<u64> => |b, c| c.calm(b),
+);
+
+entry!(
+    /// `switch_cell` on a cell of cells; each outer allows one switch.
+    SwitchCells, 1,
+    Cell<Cell<u64>> => |b| {
+        let inner = cell(b);
+        b.never::<Cell<u64>>().hold(b, inner)
+    },
+    Cell<u64> => |b, outer| outer.switch_cell(b),
+);
+
+entry!(
+    /// `switch_cell` on a cell of states; each outer allows one switch.
+    SwitchStates, 1,
+    Cell<State<u64>> => |b| {
+        let inner = state(b);
+        b.never::<State<u64>>().hold(b, inner)
+    },
+    State<u64> => |b, outer| outer.switch_cell(b),
+);
+
+entry!(
+    /// `switch_stream` on a cell of streams; each outer allows one switch.
+    SwitchStreams, 1,
+    Cell<Stream<u64>> => |b| {
+        let inner = b.never::<u64>();
+        b.never::<Stream<u64>>().hold(b, inner)
+    },
+    Stream<u64> => |b, outer| outer.switch_stream(b),
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -414,5 +505,55 @@ mod tests {
     #[test]
     fn constructs_make_their_nodes() {
         makes_its_nodes::<Constructs>();
+    }
+
+    #[test]
+    fn map_cells_make_their_nodes() {
+        makes_its_nodes::<MapCells>();
+    }
+
+    #[test]
+    fn map_states_make_their_nodes() {
+        makes_its_nodes::<MapStates>();
+    }
+
+    #[test]
+    fn lift2s_make_their_nodes() {
+        makes_its_nodes::<Lift2s>();
+    }
+
+    #[test]
+    fn lift6s_make_their_nodes() {
+        makes_its_nodes::<Lift6s>();
+    }
+
+    #[test]
+    fn steps_make_their_nodes() {
+        makes_its_nodes::<Steps>();
+    }
+
+    #[test]
+    fn steps_with_currents_make_their_nodes() {
+        makes_its_nodes::<StepsWithCurrents>();
+    }
+
+    #[test]
+    fn calms_make_their_nodes() {
+        makes_its_nodes::<Calms>();
+    }
+
+    #[test]
+    fn switch_cells_make_their_nodes() {
+        makes_its_nodes::<SwitchCells>();
+    }
+
+    #[test]
+    fn switch_states_make_their_nodes() {
+        makes_its_nodes::<SwitchStates>();
+    }
+
+    #[test]
+    fn switch_streams_make_their_nodes() {
+        makes_its_nodes::<SwitchStreams>();
     }
 }

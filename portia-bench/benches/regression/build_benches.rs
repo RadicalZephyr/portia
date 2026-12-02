@@ -61,13 +61,13 @@
 //! - `split`: `split`
 //! - `defer`: `defer`
 //! - `construct`: `construct`
-//! - `map_cell`, on a `Cell` and on a `State`: -
-//! - `lift`, from two to six cells: -
-//! - `steps`: -
-//! - `steps_with_current`: -
-//! - `calm`: -
-//! - `switch_cell`, on a `Cell` and on a `State`: -
-//! - `switch_stream`: -
+//! - `map_cell`, on a `Cell` and on a `State`: `map_cell`, `map_cell_state`
+//! - `lift`, from two to six cells: `lift2` and `lift6`, the two ends
+//! - `steps`: `steps`
+//! - `steps_with_current`: `steps_with_current`
+//! - `calm`: `calm`
+//! - `switch_cell`, on a `Cell` and on a `State`: `switch_cell`, `switch_cell_state`
+//! - `switch_stream`: `switch_stream`
 //!
 //! On `Threaded`, through `Portable`, and inside a `construct` at
 //! transaction time, one entrypoint for each builder primitive, since the
@@ -90,9 +90,10 @@ use std::hint::black_box;
 
 use portia::{Anchored, Runtime};
 use portia_bench::build::{
-    AccumulateMuts, Accumulates, CellLoops, CoalescingInputCells, CoalescingInputs, Constants,
-    Constructs, Defers, Entry, Holds, InputCells, Inputs, Merges, Nevers, Nodes, OrElses, Scans,
-    Shares, Size, Splits, StateLoops, StreamLoops, Unzips,
+    AccumulateMuts, Accumulates, Calms, CellLoops, CoalescingInputCells, CoalescingInputs,
+    Constants, Constructs, Defers, Entry, Holds, InputCells, Inputs, Lift2s, Lift6s, MapCells,
+    MapStates, Merges, Nevers, Nodes, OrElses, Scans, Shares, Size, Splits, StateLoops, Steps,
+    StepsWithCurrents, StreamLoops, SwitchCells, SwitchStates, SwitchStreams, Unzips,
 };
 
 #[library_benchmark]
@@ -154,6 +155,16 @@ entry_bench!(unzip, Unzips);
 entry_bench!(split, Splits);
 entry_bench!(defer, Defers);
 entry_bench!(construct, Constructs);
+entry_bench!(map_cell, MapCells);
+entry_bench!(map_cell_state, MapStates);
+entry_bench!(lift2, Lift2s);
+entry_bench!(lift6, Lift6s);
+entry_bench!(steps, Steps);
+entry_bench!(steps_with_current, StepsWithCurrents);
+entry_bench!(calm, Calms);
+entry_bench!(switch_cell, SwitchCells);
+entry_bench!(switch_cell_state, SwitchStates);
+entry_bench!(switch_stream, SwitchStreams);
 
 library_benchmark_group!(
     name = build;
@@ -162,5 +173,7 @@ library_benchmark_group!(
         input, input_coalescing, input_cell, input_cell_coalescing, constant, never,
         cell_loop, state_loop, stream_loop,
         share, node, hold, accumulate, accumulate_mut, scan, merge, or_else, unzip, split, defer,
-        construct
+        construct,
+        map_cell, map_cell_state, lift2, lift6, steps, steps_with_current, calm,
+        switch_cell, switch_cell_state, switch_stream
 );
