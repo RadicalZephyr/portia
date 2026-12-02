@@ -1,0 +1,2 @@
+# A Haskell package the oracle needs, not a Rust item.
+doc-valid-idents = ["HUnit", ".."]

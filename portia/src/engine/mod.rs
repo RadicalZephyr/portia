@@ -135,7 +135,7 @@ pub(crate) const COMMITS: u8 = 1 << 3;
 pub(crate) const LINKED: u8 = 1 << 4;
 /// The slot holds a node that collection has not freed.
 pub(crate) const LIVE: u8 = 1 << 5;
-/// A switch_stream over affine streams: the one consumer of the inner it
+/// A `switch_stream` over affine streams: the one consumer of the inner it
 /// links, which it records in that inner's `affine_consumer`.
 pub(crate) const TAKES_AFFINE: u8 = 1 << 6;
 
@@ -176,12 +176,12 @@ pub(crate) struct Cold {
     /// Where the node in the slot was created: the user's call, which
     /// every token made from the slot carries (RFD 3).
     pub(crate) created: &'static Location<'static>,
-    /// A split capture's output and back; a switch_stream's outer.
+    /// A split capture's output and back; a `switch_stream`'s outer.
     pub(crate) partner: u32,
     /// Reach that is not a dependency: snapshot and gate cells, `depends`,
-    /// a split output's capture, a switch_stream's outer. Collection only.
+    /// a split output's capture, a `switch_stream`'s outer. Collection only.
     pub(crate) reach: Vec<u32>,
-    /// switch_streams to queue for relink when marking reaches this cell.
+    /// `switch_streams` to queue for relink when marking reaches this cell.
     pub(crate) watchers: Vec<u32>,
     /// Pull of a node created during this transaction: evaluated, and being
     /// evaluated.
@@ -196,7 +196,7 @@ pub(crate) struct Cold {
     pub(crate) relink: Tx,
     /// Path checks; collection's mark epoch.
     pub(crate) visit: u64,
-    /// The switch_stream taking events from this affine stream, or node 0
+    /// The `switch_stream` taking events from this affine stream, or node 0
     /// for none: the run-time backstop of the one-consumer rule.
     pub(crate) affine_consumer: u32,
 }
@@ -267,7 +267,7 @@ impl<A> Memo<A> {
 /// A node's data plane: what other nodes, samples and listeners read.
 pub enum Data<M: Mode> {
     /// Node 0, `never`, a cell loop, a stream loop until its close creates
-    /// its slot, a split capture, a switch_cell.
+    /// its slot, a split capture, a `switch_cell`.
     Empty,
     /// `Option<A>`: every stream node.
     Slot(M::Carrier),

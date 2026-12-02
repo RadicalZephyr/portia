@@ -406,7 +406,7 @@ fn claim5_a_switch_cell_reads_its_new_inner_after_the_instant_in_both_send_order
 
 // ----------------------------------------------------------- the judges' programs
 
-/// R3: steps of a map_cell over a loop closed with a switch_cell after the
+/// R3: steps of a `map_cell` over a loop closed with a `switch_cell` after the
 /// readers were created. A flag fixed at materialization gave 3 in one
 /// send order. Stage5.hs (review-fidelity/hs/Review.hs with F6):
 ///
@@ -438,7 +438,7 @@ fn r3_steps_of_a_map_cell_over_a_loop_closed_with_a_switch_cell() {
     assert_eq!(steps[0], [(0, 2), (1, 71)]);
 }
 
-/// R4: two switch_cells switching in one instant, the innermost new inner
+/// R4: two `switch_cells` switching in one instant, the innermost new inner
 /// stepping then, in all six orders of the three sends. Stage5.hs:
 ///
 /// ```text
@@ -487,7 +487,7 @@ fn r4_nested_switch_cells_switch_together_in_every_send_order() {
     }
 }
 
-/// R5: steps of a lift over a switch_cell and a hold at a switch instant,
+/// R5: steps of a lift over a `switch_cell` and a hold at a switch instant,
 /// both sides stepping: one step, 70 + 3. Stage5.hs:
 ///
 /// ```text
@@ -517,7 +517,7 @@ fn r5_steps_of_a_lift_over_a_switch_cell_at_the_switch_instant() {
     assert_eq!(steps[0], [(0, 1), (1, 73)]);
 }
 
-/// R8: a switch_cell over a cell loop that is not closed yet. The switch
+/// R8: a `switch_cell` over a cell loop that is not closed yet. The switch
 /// links its inner at its first evaluation, at the end of the build, so
 /// creating it reads nothing. Stage5.hs:
 ///
@@ -546,7 +546,7 @@ fn r8_a_switch_cell_over_a_loop_cell_that_is_not_closed_yet() {
     assert_eq!(samples[0], [1, 2]);
 }
 
-/// The program of R10 and R10b: at [1] the outer selects a map_cell over
+/// The program of R10 and R10b: at [1] the outer selects a `map_cell` over
 /// the loop the switch defines, a cell computed from the switch itself at
 /// the same instant, which the text cannot evaluate. With `steps`, a steps
 /// view of the loop reads the switch after the instant.
@@ -576,7 +576,7 @@ fn assert_poisoned(graph: &mut Runtime, input: Input<()>, cell: Cell<u32>) {
     assert!(panic_message(|| graph.send(input, ())).contains("poisoned"));
 }
 
-/// R10: the steps view prepares the switch, which prepares the map_cell it
+/// R10: the steps view prepares the switch, which prepares the `map_cell` it
 /// switches to, which prepares the loop, which prepares the switch again:
 /// prepare's re-entry stamp makes the cycle a panic, where plain recursion
 /// would overflow the stack, and the panic poisons the graph.
@@ -664,7 +664,7 @@ fn two_switches_may_reverse_a_dependency_between_them_in_one_instant() {
 
 /// Relink's first pass reads the committed selection of every switch the
 /// instant queued, and moves it; its second pass checks the moves for
-/// cycles. At [1] the middle of a switch of a switch selects a map_cell
+/// cycles. At [1] the middle of a switch of a switch selects a `map_cell`
 /// computed from the top switch, a cycle the second pass would refuse; the
 /// first pass reads the top's new selection through the middle's and goes
 /// around it, which recursed until the stack overflowed and aborted the
@@ -724,11 +724,11 @@ fn a_first_link_that_closes_a_cycle_is_refused_in_the_build() {
     );
 }
 
-/// A switch_stream that comes to follow a stream computed from its own
+/// A `switch_stream` that comes to follow a stream computed from its own
 /// events: at the instant after the selection its events would be a
 /// function of themselves. Its selection is not a dependency, so the
 /// selection instant runs, and relink's check at commit refuses the move,
-/// naming the cycle, and poisons the graph. A switch_stream built to follow
+/// naming the cycle, and poisons the graph. A `switch_stream` built to follow
 /// such a stream from the start is refused where it first links, in the
 /// build.
 #[test]
@@ -828,7 +828,7 @@ fn switch_stream_relinks_on_a_selector_step_while_the_old_inner_is_quiet() {
 /// at close; the outer is a watcher, and the loop runs. Without construct
 /// (stage 6), the five streams it can select are built beforehand: shared
 /// streams held directly, and affine streams in constant cells selected
-/// through a switch_cell, so a switch_stream watches a switch_cell. The
+/// through a `switch_cell`, so a `switch_stream` watches a `switch_cell`. The
 /// construct form, SwitchS.hs's own, gives the same values. Stage5.hs:
 ///
 /// ```text
@@ -887,8 +887,8 @@ fn switch_stream_loop_through_its_selection() {
     }
 }
 
-/// A switch_stream's outer may be a cell loop's forward, whose definition
-/// marking reaches, or a map_cell, which settles; each watches for the
+/// A `switch_stream`'s outer may be a cell loop's forward, whose definition
+/// marking reaches, or a `map_cell`, which settles; each watches for the
 /// switch. The selector probe again, switching back at [4]. Stage5.hs:
 ///
 /// ```text
@@ -943,11 +943,11 @@ fn a_switch_stream_over_a_loop_forward_or_a_map_cell_follows_its_selection() {
     }
 }
 
-/// A switch_stream whose outer steps at [0], its creation instant: nothing
+/// A `switch_stream` whose outer steps at [0], its creation instant: nothing
 /// marks in transaction zero, so the relink the switch queues at its first
 /// evaluation is what moves it. At [0] it follows the inner selected
 /// before [0], whose event there comes through, and from [1] on the new
-/// one. Both inners fire at [0] through steps_with_current of a constant.
+/// one. Both inners fire at [0] through `steps_with_current` of a constant.
 /// Stage5.hs:
 ///
 /// ```text
@@ -981,7 +981,7 @@ fn a_switch_stream_whose_outer_steps_at_its_creation_moves_at_that_commit() {
     assert_eq!(events[0], [(0, 'p'), (1, 'X'), (2, 'Y')]);
 }
 
-/// A switch_stream built before the stream it first follows: its outer is
+/// A `switch_stream` built before the stream it first follows: its outer is
 /// a loop's forward, closed with a constant holding a stream built later,
 /// which fires at [0]. The switch's first evaluation, in the build's pull
 /// of new nodes in creation order, links that stream and runs it at once,
@@ -1012,11 +1012,11 @@ fn a_switch_stream_runs_the_inner_it_first_links_at_its_creation() {
     assert_eq!(events[0], [(0, 'p'), (1, 'x'), (2, 'y')]);
 }
 
-/// A switch_stream whose new inner fires at the switch instant: the old
+/// A `switch_stream` whose new inner fires at the switch instant: the old
 /// inner's event is forwarded there and the new one's is not; after a
 /// switch back at [4], z's Z at [5] is not the switch's. Over shared
 /// streams held directly, and over affine streams in constant cells
-/// selected through a switch_cell. Stage5.hs:
+/// selected through a `switch_cell`. Stage5.hs:
 ///
 /// ```text
 /// new inner fires: out: [([1],'a'),([2],'b'),([3],'Y')]
@@ -1067,7 +1067,7 @@ fn a_switch_stream_forwards_the_old_inner_at_the_switch_instant() {
 
 /// A switch to a quiet inner steps with the inner's value; the old inner's
 /// step at the switch instant is dropped; a switch back to an inner that
-/// steps at that instant carries the step. A map_cell over the switch
+/// steps at that instant carries the step. A `map_cell` over the switch
 /// settles exactly: it steps whenever the switch does, quiet inner
 /// included. Stage5.hs:
 ///
@@ -1104,11 +1104,11 @@ fn a_switch_cell_that_switches_to_a_quiet_inner_steps() {
     assert_eq!(samples[0], [1, 5, 2, 30, 8]);
 }
 
-/// A switch_cell whose outer is a map_cell of a boolean: at a switch
-/// instant the steps view prepares the map_cell, which computes its value
+/// A `switch_cell` whose outer is a `map_cell` of a boolean: at a switch
+/// instant the steps view prepares the `map_cell`, which computes its value
 /// after the instant, and reads the new inner through it; commit promotes
-/// that value into the map_cell's memo, and the relink reads the memo. So
-/// the map_cell's function runs once at the first link and once per step
+/// that value into the `map_cell`'s memo, and the relink reads the memo. So
+/// the `map_cell`'s function runs once at the first link and once per step
 /// of its input, three times in all. Each new inner steps at its switch
 /// instant. Stage5.hs:
 ///
@@ -1174,9 +1174,9 @@ fn a_switch_cell_steps_when_its_outer_selects_the_inner_it_follows() {
 
 /// A switch steps at its creation instant: its steps view fires at [0]
 /// with the value it starts with, a hold over the view starts from it, and
-/// steps_with_current fires once there. A cell loop's forward closed with
+/// `steps_with_current` fires once there. A cell loop's forward closed with
 /// the switch steps with it, at [0] too. A switch whose outer steps at
-/// [0], a hold over steps_with_current of a constant, starts from the old
+/// [0], a hold over `steps_with_current` of a constant, starts from the old
 /// inner and steps to the new one there. Stage5.hs:
 ///
 /// ```text
@@ -1229,7 +1229,7 @@ fn a_switch_cell_steps_at_its_creation() {
     assert_eq!(samples[1], [6, 6, 6, 6]);
 }
 
-/// Nested switches: a switch_cell between two switch_cells, each between
+/// Nested switches: a `switch_cell` between two `switch_cells`, each between
 /// two leaves; and a switch of a switch, over an outer holding cells of
 /// cells. Leaves, middles and the top move in one instant and apart, over
 /// six transactions with up to seven sends each, in both send orders and
@@ -1321,8 +1321,8 @@ fn nested_switches_in_every_send_order() {
 }
 
 /// The read after a switch instant through a memo: the new inner is a
-/// map_cell over a hold that steps at that instant. The steps view pulls
-/// the map_cell and the hold when x is sent first, computes the map_cell's
+/// `map_cell` over a hold that steps at that instant. The steps view pulls
+/// the `map_cell` and the hold when x is sent first, computes the `map_cell`'s
 /// value after the instant from the hold's, and commit promotes it into
 /// the memo, so a sample reads it without calling the function again: one
 /// call per step. Stage5.hs:
@@ -1391,9 +1391,9 @@ fn a_switch_to_a_map_cell_over_a_hold_stepping_at_the_switch_instant() {
 
 /// Switches whose outers step in child instants: a hold of a split. Each
 /// child is a switch instant, whose commit moves the switch before the
-/// next child. The switch_cell steps at [1,0] to c2, which stepped at [1],
+/// next child. The `switch_cell` steps at [1,0] to c2, which stepped at [1],
 /// and at [1,1] to a constant; at [2] c1 steps while deselected, and [2,0]
-/// selects it. The switch_stream's selections and inners are splits of
+/// selects it. The `switch_stream`'s selections and inners are splits of
 /// one instant too, so child n carries element n of each: at each child it
 /// forwards the stream selected before that child. The engine does not
 /// show child instants, so the tests place each value at its top-level
@@ -1461,8 +1461,8 @@ fn switches_move_at_each_child_instant() {
     assert_eq!(events[0], [(1, 'a'), (1, 'z'), (2, 'c')]);
 }
 
-/// A switch_cell over states: a State with no stream view, whose listeners
-/// run on every step, at switch instants included, and a map_cell over it
+/// A `switch_cell` over states: a State with no stream view, whose listeners
+/// run on every step, at switch instants included, and a `map_cell` over it
 /// is a State too. The step at [0] has no reader: a State has no steps
 /// view, and a listener registers after the build. Stage5.hs:
 ///
@@ -1530,7 +1530,7 @@ fn send_string(input: Input<String>, value: &'static str) -> Send {
 // ----------------------------------------------------------- one switch per cell of affine streams
 
 /// An affine stream has one consumer, so a cell holding affine streams may
-/// have one switch_stream: a second over the same cell panics where it is
+/// have one `switch_stream`: a second over the same cell panics where it is
 /// built.
 #[test]
 fn a_second_switch_stream_over_a_cell_of_affine_streams_is_refused() {
@@ -1548,7 +1548,7 @@ fn a_second_switch_stream_over_a_cell_of_affine_streams_is_refused() {
     );
 }
 
-/// A cell loop's forward and its definition are one cell: a switch_stream
+/// A cell loop's forward and its definition are one cell: a `switch_stream`
 /// on each is refused where the loop closes, or where the second is built
 /// when the loop is already closed, through a forward closed with another
 /// forward too.
@@ -1606,9 +1606,9 @@ fn a_cell_of_shared_streams_may_have_several_switch_streams() {
     assert_eq!(*heard_second.borrow(), [4]);
 }
 
-/// The run-time backstop: a switch_cell selects, at [2], the cell whose
-/// affine stream another switch_stream takes from, which no build-time
-/// check can see. The switch_stream over the switch_cell links it at
+/// The run-time backstop: a `switch_cell` selects, at [2], the cell whose
+/// affine stream another `switch_stream` takes from, which no build-time
+/// check can see. The `switch_stream` over the `switch_cell` links it at
 /// commit and panics, which poisons the graph.
 #[test]
 fn a_switch_cell_selecting_a_affine_stream_that_has_a_switch_stream_panics_and_poisons() {
@@ -1642,7 +1642,7 @@ fn a_switch_cell_selecting_a_affine_stream_that_has_a_switch_stream_panics_and_p
     assert_eq!(graph.try_sample(taken).err(), Some(TokenError::Poisoned));
 }
 
-/// The backstop at a first link: the switch_cell selects that cell from
+/// The backstop at a first link: the `switch_cell` selects that cell from
 /// the start, and the build panics.
 #[test]
 fn a_first_link_to_a_affine_stream_that_has_a_switch_stream_panics_in_the_build() {
@@ -1662,7 +1662,7 @@ fn a_first_link_to_a_affine_stream_that_has_a_switch_stream_panics_in_the_build(
     );
 }
 
-/// Two switch_streams trade affine streams in one instant: one moves off
+/// Two `switch_streams` trade affine streams in one instant: one moves off
 /// s1 as the other moves onto it. Relink gives up every claim before it
 /// makes any, so the trade is accepted in whatever order the switches were
 /// queued, which each seed and send order changes, and each forwards its

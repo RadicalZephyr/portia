@@ -62,7 +62,7 @@
 //! shared streams, a `switch_cell` among two to four cells of integers, or
 //! `State`s, which gives a `State`. The outer is mostly a hold of a pick,
 //! whose selector is a stream the step takes, now and then deferred or
-//! split so that the switch moves in child instants; a map_cell of a cell,
+//! split so that the switch moves in child instants; a `map_cell` of a cell,
 //! which steps whenever that cell does; or a constant, which never
 //! switches. One switch step in four takes its selector and its tokens from
 //! one shared stream, so that it switches in an instant in which both the
@@ -2581,7 +2581,7 @@ impl Draft {
 
     /// A `switch_cell` among the candidates, `State`s when `state`: over a
     /// hold of a pick of them whose selector is `selector`, or one made for
-    /// it; or now and then, when no selector is given, over a map_cell of a
+    /// it; or now and then, when no selector is given, over a `map_cell` of a
     /// cell to them, which steps whenever that cell does, or over a
     /// constant of one. Returns the switch.
     fn switch_cell_over(

@@ -163,7 +163,7 @@ fn a_loop_whose_definition_is_an_accumulate() {
     assert_eq!(*b_steps.borrow(), [2, 5, 13, 37]);
 }
 
-/// The accumulator's chain snapshots a map_cell of the accumulator's own
+/// The accumulator's chain snapshots a `map_cell` of the accumulator's own
 /// forward. Its data stays in the arena while its program runs, so the
 /// read goes through the loop node and the read-through cell to the
 /// accumulator's committed value; taking the whole node out of the arena,

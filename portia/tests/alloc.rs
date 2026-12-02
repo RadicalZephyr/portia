@@ -10,9 +10,9 @@
 //! thread of its own at the same time.
 //!
 //! The graph covers a share, a fused chain, a coalescing input, a merge,
-//! an or_else, snapshots, a gate, a hold, a stream listener and cell
-//! listeners; and from stage 2 a map_cell, lifts, a steps view of a lift
-//! over the map_cell, a steps_with_current, an accumulator, an in-place
+//! an `or_else`, snapshots, a gate, a hold, a stream listener and cell
+//! listeners; and from stage 2 a `map_cell`, lifts, a steps view of a lift
+//! over the `map_cell`, a `steps_with_current`, an accumulator, an in-place
 //! accumulator with a fixed-size state read by a gate, a snapshot and a
 //! lift, and a scan; and from stage 3 loops: a counter through a snapshot
 //! of its forward with a steps view and a cell listener on the forward,
@@ -24,9 +24,9 @@
 //! at child index 0, with a hold and listeners in the children, and a
 //! countdown loop through a defer that goes up to three child levels deep;
 //! and from stage 5 switches that move at every transaction between inners
-//! seen before: a switch_cell with a steps view and a cell listener, a
-//! switch_stream between shared streams, and a switch_stream between
-//! affine streams in constant cells, selected through a switch_cell, whose
+//! seen before: a `switch_cell` with a steps view and a cell listener, a
+//! `switch_stream` between shared streams, and a `switch_stream` between
+//! affine streams in constant cells, selected through a `switch_cell`, whose
 //! one-consumer claim moves with it; and from stage 6 constructs that do
 //! not fire in the steady state, one whose chain rejects every event and
 //! one over an input the drives do not send to. A construct allocates when
@@ -451,7 +451,7 @@ fn steady_state_transactions_do_not_allocate() {
 /// RFD 3's claim for collection itself: its marking stack, the tracer's
 /// buffer and the free list are reused, so a collection in the steady
 /// state allocates nothing, whether it frees nodes or not. Each round, a
-/// construct builds a counter and a map_cell over it, which a switch
+/// construct builds a counter and a `map_cell` over it, which a switch
 /// follows, and a collection frees the pair the switch left: the freed
 /// slots are taken again, oldest first, so the live count stays put and
 /// the new nodes cycle through a few slots. The construct's own

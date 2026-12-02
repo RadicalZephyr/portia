@@ -529,7 +529,7 @@ where
     /// streams takes their events, so a cell holding affine streams may have
     /// one switch. A second over the same cell panics where it is built, and so
     /// does one over a cell loop's forward when its definition has one, or
-    /// the other way round, where the loop closes. A switch_cell can still
+    /// the other way round, where the loop closes. A `switch_cell` can still
     /// select, at run time, a cell whose streams another switch already
     /// takes from, since which cell it selects is known only then: the
     /// switch that links such a stream panics then, which poisons the graph.

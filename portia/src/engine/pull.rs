@@ -8,13 +8,13 @@ use crate::build::BuildContext;
 use crate::mode::Mode;
 
 /// What a read of a cell's value has passed on its way down, for Brent's
-/// cycle detection over the switch_cells it passes. It is an argument, on
+/// cycle detection over the `switch_cells` it passes. It is an argument, on
 /// the call stack, since a read through `&BuildContext` can mark nothing in the
 /// arena.
 ///
-/// A read follows a switch_cell to the inner its outer selects, not to its
+/// A read follows a `switch_cell` to the inner its outer selects, not to its
 /// link, and a selection is checked for cycles only when the switch links
-/// it. A switch_cell built in this instant has no link until its first
+/// it. A `switch_cell` built in this instant has no link until its first
 /// evaluation; before that, a read can go around a cycle the check would
 /// refuse, a loop closed with the switch that its outer selects (F49). And
 /// relink's first pass reads the committed selection of every switch the
@@ -22,7 +22,7 @@ use crate::mode::Mode;
 /// a read there can go around a cycle that pass would refuse. Every other
 /// step of a read follows a dependency, and the dependency graph without
 /// those selections is acyclic, so a read that goes around a cycle passes
-/// a switch_cell on every round. A read's steps depend only on the graph,
+/// a `switch_cell` on every round. A read's steps depend only on the graph,
 /// and a read-through cell on the way is still filling its memo, so a read
 /// that meets a switch it passed before, further up its own path, goes
 /// around for ever. Brent's algorithm finds the meeting within a few
@@ -45,7 +45,7 @@ impl Passed {
         power: 1,
     };
 
-    /// The read passes switch_cell `i`, or, `None`, meets the switch it
+    /// The read passes `switch_cell` `i`, or, `None`, meets the switch it
     /// saved: it has gone around a cycle.
     fn pass(self, i: u32) -> Option<Passed> {
         if i == self.saved {
@@ -67,7 +67,7 @@ impl Passed {
 impl<M: Mode> BuildContext<M> {
     /// Makes sure `x` has run at this instant, running its dependencies
     /// first. The fallback for the two dynamic cases, a read of a node the
-    /// order has not reached yet (a switch_cell's new inner, read after the
+    /// order has not reached yet (a `switch_cell`'s new inner, read after the
     /// instant) and nodes created during this transaction; the evaluation
     /// loop never calls it. A node in the order
     /// is found by marking's `pos` and the loop's cursor, and a pulled entry
@@ -129,7 +129,7 @@ impl<M: Mode> BuildContext<M> {
     /// The value before the instant, the semantics' `at c t`. Committed
     /// values change only at commit, so every read during a transaction
     /// sees this. A cell loop's forward reads through to its definition,
-    /// and has no value before it is closed. A switch_cell's is `at (at c
+    /// and has no value before it is closed. A `switch_cell`'s is `at (at c
     /// t) t`: two chases through its outer and no memo; it never reads its
     /// own link, which exists for marking.
     pub(crate) fn value<A: 'static>(&self, i: u32) -> &A {
@@ -137,7 +137,7 @@ impl<M: Mode> BuildContext<M> {
     }
 
     /// `value`, as a step of a read that has passed what `passed` says. A
-    /// read that goes around a cycle through a switch_cell's selection that
+    /// read that goes around a cycle through a `switch_cell`'s selection that
     /// no check has seen, before the switch's first link or while relink
     /// moves it, panics, which poisons the graph inside a transaction,
     /// where it would recurse until the stack overflowed (`Passed`).
@@ -271,7 +271,7 @@ mod tests {
     use crate::mode::Local;
 
     /// The re-entry stamp, alone. Graph code closes a cycle through reads
-    /// after the instant only through a switch_cell (R10, in the switch
+    /// after the instant only through a `switch_cell` (R10, in the switch
     /// tests), where pull runs too. Here the cycle is linked by hand, in an
     /// instant where neither cell is marked or new, so that no pull runs
     /// and only `prepare` recurses.

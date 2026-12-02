@@ -10,7 +10,7 @@
 //! time (F44): a construct built at t0 would also run its body at its
 //! source's events before t0, which nothing built at t0 can observe, so
 //! the program keeps the events at or after t0. Its `SwitchS` has no
-//! creation time either, and a switch_stream built at t0 is compared from
+//! creation time either, and a `switch_stream` built at t0 is compared from
 //! t0 on. `Stage6.out` beside it is its output, and each test quotes the
 //! lines it uses. Instant `[0]` is the build and `[k]` the k-th
 //! transaction after it; a sample inside a closure at `[k]` reads the
@@ -255,13 +255,13 @@ fn claim4_construct_creates_nodes_while_a_closure_runs_in_both_send_orders() {
 // ----------------------------------------------------------- loops in closures
 
 /// R1 and R1c (review-fidelity/hs/Review.hs): a cell loop declared inside
-/// a construct closure, a map_cell over its forward built before the
-/// definition, and a snapshot of the map_cell. The closure's nodes run by
-/// pull over their dependencies, so the map_cell settles after the loop,
-/// and the loop after its definition, which is built last: the map_cell
+/// a construct closure, a `map_cell` over its forward built before the
+/// definition, and a snapshot of the `map_cell`. The closure's nodes run by
+/// pull over their dependencies, so the `map_cell` settles after the loop,
+/// and the loop after its definition, which is built last: the `map_cell`
 /// steps at [1] with the loop, and its memo, filled at [1] from the value
 /// before [1] for the snapshot, does not survive the commit. A pass in
-/// creation order would settle the map_cell first, find nothing stepped,
+/// creation order would settle the `map_cell` first, find nothing stepped,
 /// and keep the memo: label 0 after [1], and a snapshot of 0 at [2].
 /// Stage6.hs:
 ///
@@ -357,10 +357,10 @@ fn r2b_a_stream_loop_whose_definition_is_a_node_built_after_its_forward() {
 
 /// Everything a closure at [2] builds exists from [2]: a hold, an
 /// accumulator, a scan and a once over s, which fires at [2], take its
-/// event there; steps and steps_with_current of c, which steps at [2],
-/// fire there, and so does steps of a map_cell of c; a split and a defer
+/// event there; steps and `steps_with_current` of c, which steps at [2],
+/// fire there, and so does steps of a `map_cell` of c; a split and a defer
 /// of s have children of [2]; a snapshot of c, like a sample inside the
-/// closure, reads c before [2]; and steps_with_current of q, which is
+/// closure, reads c before [2]; and `steps_with_current` of q, which is
 /// quiet at [2], fires there with q's value, as a creation. Stage6.hs:
 ///
 /// ```text
@@ -458,7 +458,7 @@ fn everything_a_closure_builds_exists_from_its_instant() {
 /// A closure may build nodes that depend on its construct's own events,
 /// through a stream loop: the event exists only once the closure has
 /// returned, and the new nodes run after it, so a hold built at [k] over
-/// the construct's events picks up the event of [k]. A switch_cell over the
+/// the construct's events picks up the event of [k]. A `switch_cell` over the
 /// holds reads the new one after the instant, which pulls it, and what it
 /// depends on, when the switch's steps view runs before the loop's shared
 /// node, as some seeds order it. Stage6.hs:
@@ -630,7 +630,7 @@ fn a_construct_built_by_a_closure_runs_at_its_creation_instant_and_after() {
 /// [k, n], and what it builds exists from that child: a hold over the
 /// split's items takes the item of [k, n], and a defer of them fires in
 /// [k, n, 0], before [k, n + 1]. A construct built in the build over a
-/// split of a steps_with_current of a constant runs its closure in the
+/// split of a `steps_with_current` of a constant runs its closure in the
 /// build's own children, [0, 0] and [0, 1], before `build` returns. The
 /// engine does not show child instants, so each step is placed at its
 /// top-level transaction. Stage6.hs:
@@ -718,7 +718,7 @@ fn a_construct_fed_by_a_split_runs_its_closure_in_each_child_instant() {
 
 // ----------------------------------------------------------- switches built at t
 
-/// R6 (Review.hs, with F6): a switch_cell built at [1] over an outer and
+/// R6 (Review.hs, with F6): a `switch_cell` built at [1] over an outer and
 /// an inner both built at [1], the inner's input firing at [1]. The switch
 /// starts from the outer's value before [1], a constant, and its creation
 /// step carries the new inner's value after [1], which its steps view
@@ -764,9 +764,9 @@ fn r6_a_switch_cell_built_at_t_over_an_outer_and_an_inner_built_at_t() {
     assert_eq!(steps, [(1, 12), (2, 15)]);
 }
 
-/// F6: a switch_cell built at [2] over an outer that switched at [1]
+/// F6: a `switch_cell` built at [2] over an outer that switched at [1]
 /// starts from the inner the outer holds at [2], c2, and steps there with
-/// c2's value. The text's SwitchC scans the outer from its initial value:
+/// c2's value. The text's `SwitchC` scans the outer from its initial value:
 /// its steps view would carry the deselected c1's value at [2], and its
 /// steps include one at [1], before the switch exists. Stage6.hs:
 ///
@@ -828,10 +828,10 @@ fn a_switch_cell_built_after_its_outer_switched_starts_from_the_new_inner() {
     assert_eq!(got, (2, vec![2, 30], vec![(2, 2), (3, 30)]));
 }
 
-/// A switch_stream built at [2], the instant its outer steps, forwards at
+/// A `switch_stream` built at [2], the instant its outer steps, forwards at
 /// [2] the event of the inner its outer selected before [2], and the new
 /// one's from [3]; one built at [3], when the outer is quiet, follows the
-/// inner selected then. The text's SwitchS has no creation time and also
+/// inner selected then. The text's `SwitchS` has no creation time and also
 /// has events before [2], which nothing built at [2] can observe (risk 5).
 /// Stage6.hs:
 ///
@@ -1028,7 +1028,7 @@ fn screen(b: &mut BuildContext, clicks: Shared<u32>, n: u32) -> Stream<Event> {
 
 /// RFD 4's main dynamic pattern, closed as RFD 2's navigation loop: every
 /// navigation event builds a screen, an affine stream of events that are
-/// not `Clone`; a hold keeps the current screen, and one switch_stream
+/// not `Clone`; a hold keeps the current screen, and one `switch_stream`
 /// takes its events. A click of 0 navigates to the next screen, through a
 /// stream loop, at the instant of the click: the new screen's counter,
 /// built then, counts that click, and the switch forwards the old screen's
@@ -1085,7 +1085,7 @@ fn rfd_2_s_navigation_loop_through_rfd_4_s_dynamic_pattern() {
     assert_eq!(nodes, 3 * 2, "each navigation built a counter and a screen");
 }
 
-/// The loop through a switch_stream's selection (review-fidelity/hs/
+/// The loop through a `switch_stream`'s selection (review-fidelity/hs/
 /// SwitchS.hs) in its construct form: every event of the switch builds
 /// the stream it follows from the next instant on, an affine stream, the
 /// `Clone`-free path, or a shared one. Stage6.hs:
@@ -1205,7 +1205,7 @@ fn a_loop_a_closure_closes_into_a_same_instant_cycle_is_refused_at_close() {
     assert_poisoned(&mut graph, go_in, 2, latest);
 }
 
-/// A switch_cell a closure builds whose first link would close a cycle is
+/// A `switch_cell` a closure builds whose first link would close a cycle is
 /// refused where it links, in the new-node phase of the closure's
 /// instant: close could not see the cycle, since the switch had no inner
 /// yet.
@@ -1237,7 +1237,7 @@ fn a_switch_a_closure_builds_whose_first_link_closes_a_cycle_is_refused() {
     assert_poisoned(&mut graph, go_in, 2, latest);
 }
 
-/// A closure builds a stream from a switch_stream's own events, and the
+/// A closure builds a stream from a `switch_stream`'s own events, and the
 /// construct's event, held, selects it: at commit the switch would follow
 /// a stream computed from itself at the same instant. Relink's check
 /// refuses the move, naming the cycle, and the graph is poisoned.
@@ -1306,14 +1306,14 @@ fn a_construct_closure_that_swaps_its_build_context_panics_and_poisons() {
 
 // ----------------------------------------------------------- reads before a first link
 
-/// F49: a switch_cell has no link until its first evaluation, which checks
+/// F49: a `switch_cell` has no link until its first evaluation, which checks
 /// that its inner does not depend on it, and a read follows a switch to
 /// the inner its outer selects. A sample in the closure that built a loop
 /// closed with the switch, which a constant selects, goes around the cycle,
-/// directly or through a map_cell, where the memo's `OnceCell` does not
+/// directly or through a `map_cell`, where the memo's `OnceCell` does not
 /// stop it: each recursed until the stack overflowed and aborted the
 /// process. A read now keeps Brent's cycle detection over the unlinked
-/// switch_cells it passes and panics when it meets one again, which
+/// `switch_cells` it passes and panics when it meets one again, which
 /// poisons the graph. The same sample in a build closure panics in
 /// the build.
 #[test]
@@ -1385,7 +1385,7 @@ fn a_node_pulled_before_a_switch_s_first_link_that_reads_around_a_cycle_panics()
     assert_poisoned(&mut graph, go_in, 2, latest);
 }
 
-/// A read may pass many unlinked switch_cells without a cycle: a chain of
+/// A read may pass many unlinked `switch_cells` without a cycle: a chain of
 /// eight switches, each over a constant holding the one before, all built
 /// in the closure that samples the last, reads the first one's selection
 /// through all eight, in a build closure and in a construct closure. So
@@ -1413,10 +1413,10 @@ fn a_read_through_unlinked_switches_without_a_cycle_reads_the_selection() {
     assert_eq!(*received.borrow(), [5]);
 }
 
-/// The guard does not depend on how many switch_cells are unlinked: a
+/// The guard does not depend on how many `switch_cells` are unlinked: a
 /// closure that builds ten thousand others before it reads around the
 /// cycle still panics within a few rounds of it. A guard that counted the
-/// unlinked switch_cells a read passes against how many exist went around
+/// unlinked `switch_cells` a read passes against how many exist went around
 /// the cycle ten thousand times and overflowed the stack first.
 #[test]
 fn a_read_around_a_cycle_panics_however_many_switches_are_unlinked() {

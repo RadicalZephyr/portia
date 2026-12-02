@@ -48,7 +48,7 @@
 //! sodium-rust#52 shape, a state loop, stream loops through a hold and
 //! through children, splits sharing child indices with each other and with
 //! a defer, and transaction zero's children; and the switches: the five
-//! switch vectors of sodium.hs, the two switch_stream probes, a switch to a
+//! switch vectors of sodium.hs, the two `switch_stream` probes, a switch to a
 //! quiet inner, two switches that reverse a dependency in one instant
 //! (finding F46), switches at child instants, nested switches, and a switch
 //! over States; and the constructs of the stage 6 probe, Stage6.hs: what a
@@ -1107,7 +1107,7 @@ fn rfd2_flagship_accumulate_map_cell_and_listen_cell() {
     );
 }
 
-/// F4: marking reaches a hold behind a filter that rejects, and a map_cell
+/// F4: marking reaches a hold behind a filter that rejects, and a `map_cell`
 /// of it, and neither steps: no listener call, no steps event, the same
 /// sample.
 #[test]
@@ -1336,7 +1336,7 @@ fn accumulate_and_accumulate_mut_agree() {
 /// A counter: a cell loop closed with a hold of a snapshot of its own
 /// forward, which reads the count from before each instant. After the
 /// close anything may use the forward: a steps view of it carries the
-/// definition's steps, a map_cell of it reads through, and another
+/// definition's steps, a `map_cell` of it reads through, and another
 /// snapshot of it reads the count before the instant.
 #[test]
 fn a_counter_reads_its_own_forward_through_a_snapshot() {
@@ -1631,7 +1631,7 @@ fn a_stream_loop_read_through_a_hold_and_a_snapshot() {
 
 /// A loop closed with an in-place accumulator is a state loop: the builder
 /// looks ahead at the Close and declares it with `state_loop`, and the
-/// forward is a State, which a map_cell reads through and a snapshot reads
+/// forward is a State, which a `map_cell` reads through and a snapshot reads
 /// from before the instant. The accumulator admits an event while the state
 /// before the instant is below 10, and a step of 0 at [4] is still a step.
 #[test]
@@ -2020,7 +2020,7 @@ fn a_cell_loop_through_a_defer_of_its_steps_view() {
 }
 
 /// Transaction zero has children (finding F11): a defer of a
-/// steps_with_current built in the build fires at `[0, 0]`, before build
+/// `steps_with_current` built in the build fires at `[0, 0]`, before build
 /// returns, so a hold over it starts the graph at the input cell's value.
 /// After that it follows the cell one child level down.
 #[test]
@@ -2335,10 +2335,10 @@ fn a_switch_stream_loop_through_its_selection() {
     assert_eq!(agree(oracle, &probe), [stream(&[&[1], &[2], &[3], &[4]])]);
 }
 
-/// A switch_cell that switches to a quiet inner steps with that inner's
+/// A `switch_cell` that switches to a quiet inner steps with that inner's
 /// value; the old inner's step at the switch instant is dropped; a switch
 /// back to an inner that steps at that instant carries the step: 5, 2, 30,
-/// 8. A map_cell and a steps view of the switch step with it.
+/// 8. A `map_cell` and a steps view of the switch step with it.
 #[test]
 fn a_switch_cell_that_switches_to_a_quiet_inner_steps() {
     let Some(oracle) = oracle() else { return };
@@ -2457,11 +2457,11 @@ fn two_switches_may_reverse_a_dependency_between_them_in_one_instant() {
     );
 }
 
-/// Switches move at child instants. A switch_cell's selector is split into
+/// Switches move at child instants. A `switch_cell`'s selector is split into
 /// two elements, so each child instant is a switch instant whose commit
 /// moves the switch before the next child: at [1, 0] to c2, which stepped
 /// at [1], and at [1, 1] to a constant; at [2] c1 steps while deselected,
-/// [2, 0] selects it and [2, 1] c2. A switch_stream's selector is
+/// [2, 0] selects it and [2, 1] c2. A `switch_stream`'s selector is
 /// deferred, so it moves at [k, 0], and z deferred twice fires at
 /// [k, 0, 0], after the move of its transaction: at [1] the switch forwards
 /// a, and z's 10 at [1, 0, 0]; at [2] nothing of a; at [3] it moves back
@@ -2553,7 +2553,7 @@ fn switches_move_at_child_instants() {
     );
 }
 
-/// A switch_cell among two switch_cells, each between two leaves. Leaves,
+/// A `switch_cell` among two `switch_cells`, each between two leaves. Leaves,
 /// middles and the top move in one instant and apart, over six
 /// transactions of up to seven sends: at [3] the top moves to the second
 /// middle, which moves to a quiet leaf in the same instant; at [6]
@@ -2614,8 +2614,8 @@ fn a_switch_cell_among_switch_cells() {
     );
 }
 
-/// A switch_cell over two in-place accumulators is a State, and so is a
-/// map_cell of it; its listeners hear each step after commit, the step at
+/// A `switch_cell` over two in-place accumulators is a State, and so is a
+/// `map_cell` of it; its listeners hear each step after commit, the step at
 /// the switch instant included, where the new State steps too: 3, 8, 32,
 /// 321, 18.
 #[test]
@@ -2687,7 +2687,7 @@ fn a_switch_cell_over_states_steps_as_a_state() {
 
 /// Appends a construct over `source` whose body emits node `emitted`, a
 /// cell of integers, a hold of what it emits starting from the cell
-/// `from`, and a switch_cell over the hold, which follows what the body
+/// `from`, and a `switch_cell` over the hold, which follows what the body
 /// built from the construct's first event on. Returns the switch.
 fn switched(
     definitions: &mut Vec<Definition>,
@@ -2709,7 +2709,7 @@ fn switched(
     construct + 2
 }
 
-/// A switch_cell that follows a constant 0 until [2], where it moves to a
+/// A `switch_cell` that follows a constant 0 until [2], where it moves to a
 /// cell a body built there, and steps as that cell does.
 fn built_at_2(steps: &[(&[i64], i64)]) -> Expected {
     timed_cell(0, 3, steps)
@@ -2717,10 +2717,10 @@ fn built_at_2(steps: &[(&[i64], i64)]) -> Expected {
 
 /// Everything a body built at [2] builds exists from [2] (Stage6.hs,
 /// "creation"): a hold, an accumulator, a scan and a once over s, which
-/// fires at [2], take its event there; steps_with_current and steps of c,
-/// which steps at [2], fire there, and so does steps of a map_cell of c; a
+/// fires at [2], take its event there; `steps_with_current` and steps of c,
+/// which steps at [2], fire there, and so does steps of a `map_cell` of c; a
 /// split and a defer of s have children of [2]; a snapshot of c, like a
-/// sample inside the body, reads c before [2], 11; and steps_with_current
+/// sample inside the body, reads c before [2], 11; and `steps_with_current`
 /// of q, which is quiet at [2], fires there with q's value, as a creation.
 /// The values after [2] and [3] are Stage6.out's: [2, 3], [2, 5],
 /// [200, 301], [2, 2], [12, 13], [12, 13], [24, 26], [22, 55],
@@ -3046,7 +3046,7 @@ fn switches_a_body_builds_start_from_their_outers_values_before_its_instant() {
 /// of the clicks it sees, each numbered by a counter built with it, `base +
 /// click * 10 + seen`, `base` the navigation's event. A hold keeps the
 /// current screen, from one built in the build with `base` 0, and one
-/// switch_stream takes its events. A click of 0 navigates, through a
+/// `switch_stream` takes its events. A click of 0 navigates, through a
 /// stream loop, at the click's instant, to a screen whose base is 100 more:
 /// the new screen's counter, built then, counts that click, and the switch
 /// forwards the old screen's event then and the new screen's from the next
@@ -3195,7 +3195,7 @@ fn a_construct_a_body_builds_runs_at_its_instant_and_after() {
 /// hold over the split's items takes the item of [k, n], 11, 22, 33, 44,
 /// and a defer of them fires in [k, n, 0], before [k, n + 1], 101, 202,
 /// 303, 404. A construct built in the build over a split of a
-/// steps_with_current of a constant runs its body in the build's own
+/// `steps_with_current` of a constant runs its body in the build's own
 /// children, [0, 0] and [0, 1], before `build` returns: the switch over
 /// what it builds holds 6 after transaction zero, and then steps with the
 /// items, 7, 8, 9, 10.
@@ -3672,9 +3672,9 @@ fn the_builder_refuses_what_is_outside_the_subset_before_building() {
 /// The builder declares each loop by its definition, as a user must: a
 /// cell loop closed with a Cell is `cell_loop`, closed with an in-place
 /// accumulator or a read-through cell over one is `state_loop`, whose
-/// forward is a State, so a map_cell of it is a State and a steps view of
+/// forward is a State, so a `map_cell` of it is a State and a steps view of
 /// it is refused. A stream loop's definition is fused into the forward's
-/// node, a defer and a split are two nodes each, and a MapList is a node of
+/// node, a defer and a split are two nodes each, and a `MapList` is a node of
 /// its own.
 #[test]
 fn the_builder_declares_each_loop_by_its_definition() {
@@ -3909,12 +3909,12 @@ fn the_builder_refuses_loops_and_children_it_cannot_build() {
 /// The builder builds switches as a user writes them. A pick is
 /// `map(..).node(b)` over a node, so a chain before it gets a node first,
 /// and a hold of the picks is the outer; a constant of a token and a
-/// map_cell to tokens are outers too. A switch_stream over shared streams
-/// is a linear stream, a switch_cell over cells a Cell and over States a
-/// State. The values are worked out by hand: the switch_stream forwards the
-/// old stream at [2], where it switches; the switch_cell switches to a
+/// `map_cell` to tokens are outers too. A `switch_stream` over shared streams
+/// is a linear stream, a `switch_cell` over cells a Cell and over States a
+/// State. The values are worked out by hand: the `switch_stream` forwards the
+/// old stream at [2], where it switches; the `switch_cell` switches to a
 /// quiet constant at [2], dropping its old inner's step there; the switch
-/// over States follows the map_cell of c1, which steps at every
+/// over States follows the `map_cell` of c1, which steps at every
 /// transaction, so it steps at each, to the value after the instant of the
 /// State it selects.
 #[test]
@@ -4388,13 +4388,13 @@ fn constructs_program() -> Program {
 /// construct gets a node, and the construct is that node's `construct`,
 /// whose closure builds the body with the build context it is handed, at
 /// the event's instant, and emits a value or a token: here a value, a cell,
-/// a linear stream, a State, and a shared stream, which a switch_stream in
+/// a linear stream, a State, and a shared stream, which a `switch_stream` in
 /// the body takes from a constant of a linear stream it built. Holds of the
 /// tokens feed a switch each. The values are worked out by hand: each body
 /// runs at [2] and [4], where `go` fires, and what it builds over `x`,
-/// which fires then too, takes x's event there; a switch_cell steps at the
+/// which fires then too, takes x's event there; a `switch_cell` steps at the
 /// move to the new inner's value after the instant, dropping the old one's
-/// step, and a switch_stream forwards its old inner at the move and the new
+/// step, and a `switch_stream` forwards its old inner at the move and the new
 /// one after it.
 #[test]
 fn the_builder_builds_constructs_as_a_user_writes_them() {
@@ -4459,8 +4459,8 @@ fn the_builder_builds_constructs_as_a_user_writes_them() {
 
 /// The watching program of the constructs' test program sees all five
 /// constructs fire at [2] and [4], and the four switches over what they
-/// emit move to a token a body built at [2]: the switch_cells step there
-/// with the built cells' values, and the switch_streams forward the built
+/// emit move to a token a body built at [2]: the `switch_cells` step there
+/// with the built cells' values, and the `switch_streams` forward the built
 /// streams' events from [3]. The construct of values reads the hold its
 /// body built, as it was before the instant.
 #[test]
@@ -4778,13 +4778,13 @@ struct Census {
     loops_or_children: bool,
     switch_streams: bool,
     switch_cells: bool,
-    /// A switch_cell over States.
+    /// A `switch_cell` over States.
     switch_states: bool,
     /// A switch that may select a switch, or a share of one.
     nested_switches: bool,
     /// A pick whose selector is a defer or a split.
     selectors_in_children: bool,
-    /// A loop closed with a switch, or with a hold of a switch_stream's
+    /// A loop closed with a switch, or with a hold of a `switch_stream`'s
     /// events: the generator's loops through a switch's selection, and any
     /// other loop a switch closes.
     loops_closed_with_switches: bool,
@@ -4799,10 +4799,10 @@ struct Census {
     /// A construct whose source is a stream loop's forward: RFD 2's
     /// navigation loop.
     navigation: bool,
-    /// A body's switch_cell over a top-level outer, which may have switched
+    /// A body's `switch_cell` over a top-level outer, which may have switched
     /// before the body ran (F6).
     late_switches: bool,
-    /// A body's steps_with_current, which fires at the body's instant.
+    /// A body's `steps_with_current`, which fires at the body's instant.
     late_steps: bool,
 }
 

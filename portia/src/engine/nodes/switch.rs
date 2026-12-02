@@ -4,7 +4,7 @@
 //!
 //! A switch reads the token its outer cell holds, before or after the
 //! instant, through its node type's `inner` function. `value::<A>` of a
-//! switch_cell reads its outer as a `Cell<A>` through that function pointer
+//! `switch_cell` reads its outer as a `Cell<A>` through that function pointer
 //! rather than by calling `value::<Cell<A>>` itself, which would never
 //! finish monomorphizing.
 //!
@@ -17,12 +17,12 @@
 //! check that the dependency graph stays acyclic, walking upstream from the
 //! new inner (`refuse_switch_cycle`).
 //!
-//! A switch_cell depends on its outer, since at a switch instant its value
+//! A `switch_cell` depends on its outer, since at a switch instant its value
 //! after the instant is the new inner's, and on its current inner, so that
 //! it steps when that inner steps. It has no data and no program: the
 //! evaluation loop settles it, and every read chases its outer.
 //!
-//! A switch_stream depends on its current inner alone: at instant t it
+//! A `switch_stream` depends on its current inner alone: at instant t it
 //! forwards the events of the inner its outer selected before t, so a
 //! selection at t takes effect after t, and its outer is not a dependency
 //! (F14). A loop through its selection is therefore legal. Its outer keeps
@@ -32,12 +32,12 @@
 //! when nothing else would reach it.
 //!
 //! An affine stream has at most one consumer (RFD 4), so a cell holding affine
-//! streams may have one switch_stream. A second on the same cell is refused
+//! streams may have one `switch_stream`. A second on the same cell is refused
 //! when it is built, and so is one on a cell that is the same cell by
 //! construction, a cell loop's forward and its definition, then or when the
-//! loop closes. A switch_cell can still select, at run time, a cell whose
-//! streams another switch_stream takes from, so each affine stream records
-//! the switch_stream consuming it, set when a switch links it and cleared
+//! loop closes. A `switch_cell` can still select, at run time, a cell whose
+//! streams another `switch_stream` takes from, so each affine stream records
+//! the `switch_stream` consuming it, set when a switch links it and cleared
 //! when the switch moves away, and a link to a stream another switch
 //! consumes is a panic that poisons the graph. Relink clears every claim
 //! the instant's moves give up before it makes any, so two switches that
@@ -88,7 +88,7 @@ impl<M: Mode, C: CellRef> NodeOps<M> for SwitchCellNode<C> {
 /// whose event it takes, or a `Shared` one, whose event it clones.
 pub(crate) struct SwitchStreamNode<S>(Marker<S>);
 
-/// The program of a switch_stream. Its first evaluation, at its creation
+/// The program of a `switch_stream`. Its first evaluation, at its creation
 /// instant, links the inner its outer selected before the instant, runs it
 /// at this instant, since it was no dependency when this node's
 /// dependencies were made sure of, and queues a relink, since the outer
@@ -139,7 +139,7 @@ where
 }
 
 /// Where a switch keeps its current inner among its dependencies: a
-/// switch_cell's first dependency is its outer, and a switch_stream's
+/// `switch_cell`'s first dependency is its outer, and a `switch_stream`'s
 /// inner is its only one.
 fn inner_at(kind: Kind) -> usize {
     match kind {
@@ -150,7 +150,7 @@ fn inner_at(kind: Kind) -> usize {
 }
 
 impl<M: Mode> BuildContext<M> {
-    /// A switch_cell over `outer`, a cell holding `C` tokens. Its one
+    /// A `switch_cell` over `outer`, a cell holding `C` tokens. Its one
     /// dependency until its first evaluation is the outer.
     #[track_caller]
     pub(crate) fn switch_cell_node<C: CellRef>(&mut self, outer: Token) -> Token {
@@ -167,11 +167,11 @@ impl<M: Mode> BuildContext<M> {
         self.token(n)
     }
 
-    /// A switch_stream over `outer`, a cell holding `S` tokens, with the
+    /// A `switch_stream` over `outer`, a cell holding `S` tokens, with the
     /// slot its `Accepts` bound made. It has no dependency until its first
     /// evaluation. The outer keeps it in reach and watches for it. Over
     /// affine streams, refused if the outer, or a cell that is the same by
-    /// construction, has a switch_stream already.
+    /// construction, has a `switch_stream` already.
     #[track_caller]
     pub(crate) fn switch_stream_node<S: Node>(&mut self, outer: Token, slot: M::Carrier) -> Token
     where
@@ -204,8 +204,8 @@ impl<M: Mode> BuildContext<M> {
         self.token(n)
     }
 
-    /// The cell a switch reads its inner from: a switch_cell's first
-    /// dependency, a switch_stream's partner.
+    /// The cell a switch reads its inner from: a `switch_cell`'s first
+    /// dependency, a `switch_stream`'s partner.
     fn outer_of(&self, n: u32) -> u32 {
         match self.store.hot[n as usize].kind {
             Kind::SwitchCell => self.store.relations[n as usize].deps[0],
@@ -222,7 +222,7 @@ impl<M: Mode> BuildContext<M> {
     }
 
     /// The inner a switch's outer selects after the instant, which may not
-    /// have run yet: `prepare` of a switch_cell that stepped makes it run,
+    /// have run yet: `prepare` of a `switch_cell` that stepped makes it run,
     /// by memoized pull, and returns it.
     pub(crate) fn selected_after(&self, n: u32) -> u32 {
         self.selected(n, true)
@@ -231,7 +231,7 @@ impl<M: Mode> BuildContext<M> {
     /// A switch's first evaluation links the inner its outer selected
     /// before the instant. Refused, with the cycle's nodes, if that inner
     /// depends on the switch, and over affine streams if another
-    /// switch_stream consumes it.
+    /// `switch_stream` consumes it.
     pub(crate) fn link_inner(&mut self, n: u32) {
         let inner = self.selected(n, false);
         self.refuse_switch_cycle(inner, n);
@@ -240,9 +240,9 @@ impl<M: Mode> BuildContext<M> {
         self.store.hot[n as usize].flags |= LINKED;
     }
 
-    /// A switch_stream over affine streams becomes the one consumer of
-    /// `stream`. A stream another switch_stream consumes can only have been
-    /// selected through a switch_cell, which no build-time check sees.
+    /// A `switch_stream` over affine streams becomes the one consumer of
+    /// `stream`. A stream another `switch_stream` consumes can only have been
+    /// selected through a `switch_cell`, which no build-time check sees.
     fn claim_affine(&mut self, stream: u32, n: u32) {
         if self.store.hot[n as usize].flags & TAKES_AFFINE == 0 {
             return;
@@ -260,7 +260,7 @@ impl<M: Mode> BuildContext<M> {
         *consumer = n;
     }
 
-    /// Whether a switch_stream over affine streams watches `cell`, or a
+    /// Whether a `switch_stream` over affine streams watches `cell`, or a
     /// cell that is the same by construction: a closed cell loop's forward
     /// and its definition, followed down to the definition that is no
     /// forward and back up through every forward closed with it.
@@ -305,7 +305,7 @@ impl<M: Mode> BuildContext<M> {
         }
     }
 
-    /// The evaluation loop's arm for a switch_cell, and its pull: links it
+    /// The evaluation loop's arm for a `switch_cell`, and its pull: links it
     /// at its first evaluation, then settles it without user code. It steps
     /// at its creation instant, at every instant its outer steps, even when
     /// the new inner is quiet, and at every instant its current inner

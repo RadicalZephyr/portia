@@ -248,7 +248,7 @@ fn nested_splits_run_the_inner_children_before_the_next_outer_child() {
 
 /// Every child is a whole transaction: a hold steps and commits in each, so
 /// a snapshot in the next child reads it, and so does an accumulator; a
-/// map_cell over the hold steps in each child, and its steps view carries
+/// `map_cell` over the hold steps in each child, and its steps view carries
 /// the value after that child. A sample after `send` returns reads what the
 /// last child committed. Stage4.hs, `holdInChildren`:
 ///
@@ -298,8 +298,8 @@ fn a_hold_stepping_in_a_child_is_read_by_a_snapshot_in_the_next() {
     assert_eq!(samples, [(7, 18), (8, 26)]);
 }
 
-/// listen_steps on a cell that steps in two children of one transaction
-/// fires twice, in order, each after its child's commit; listen_cell fires
+/// `listen_steps` on a cell that steps in two children of one transaction
+/// fires twice, in order, each after its child's commit; `listen_cell` fires
 /// at registration and then twice. Stage4.hs, `twoSteps`:
 ///
 /// ```text
@@ -333,7 +333,7 @@ fn listen_steps_on_a_cell_stepping_in_two_children_fires_twice_in_order() {
     assert_instants(counts, [1 + 2, 1]);
 }
 
-/// Transaction zero has children (finding F11): a steps_with_current built
+/// Transaction zero has children (finding F11): a `steps_with_current` built
 /// in the build fires at [0], a split of it fires its elements at [0,0],
 /// [0,1] and [0,2], and the build runs them before it returns. The seed
 /// is set after the build, so it moves only the transaction after it.
@@ -628,10 +628,10 @@ fn a_cell_loop_through_a_defer_of_its_steps_is_legal_where_f3_is_refused() {
     assert!(text.contains("same-instant cycle"), "{text}");
 }
 
-/// Transaction zero has children (finding F11): a steps_with_current built
+/// Transaction zero has children (finding F11): a `steps_with_current` built
 /// in the build fires at [0], a defer of it at [0,0], and the build runs
 /// that child before it returns. The child reads what [0] committed: a
-/// hold of the steps_with_current itself. Stage4.hs, `txZero`:
+/// hold of the `steps_with_current` itself. Stage4.hs, `txZero`:
 ///
 /// ```text
 /// tx zero: current: [([0],3),([1],4)]

@@ -13,7 +13,7 @@
 //! replaces RFD 2's "every path passes through a hold, an accumulator, a
 //! split or a defer"). Only dependencies count. A read of a cell's value
 //! from before the instant (`snapshot`, `gate`, `sample`) is not one, nor
-//! is a switch_stream's selection, nor `depends`; and a split's output does
+//! is a `switch_stream`'s selection, nor `depends`; and a split's output does
 //! not depend on its capture, since the output fires in a later child
 //! instant. So a loop through any of those is legal. A hold does not delay
 //! its steps view, so a loop through a hold's `steps` is a same-instant
@@ -103,7 +103,7 @@ impl<M: Mode> BuildContext<M> {
 
     /// Closes a cell loop: its node depends on `definition` from now on.
     /// The forward becomes the same cell as the definition, so if each had
-    /// a switch_stream over affine streams, the cell would have two.
+    /// a `switch_stream` over affine streams, the cell would have two.
     pub(crate) fn close_cell_loop(&mut self, forward: Token, definition: Token) {
         let l = self.check(forward);
         let d = self.check(definition);

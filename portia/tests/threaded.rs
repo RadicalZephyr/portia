@@ -199,14 +199,14 @@ fn a_threaded_graph_runs_split_and_defer_children_on_another_thread() {
     assert_eq!(*heard.lock().unwrap(), [4, 2, 1, 1, 3, 1]);
 }
 
-/// Every switch kind in a Threaded graph: a switch_cell with a steps view,
-/// a switch_cell over states, a switch_stream among shared streams, and one
-/// among affine streams in constant cells selected through a switch_cell.
-/// switch_stream requires the mode to accept the event type, which u64
+/// Every switch kind in a Threaded graph: a `switch_cell` with a steps view,
+/// a `switch_cell` over states, a `switch_stream` among shared streams, and one
+/// among affine streams in constant cells selected through a `switch_cell`.
+/// `switch_stream` requires the mode to accept the event type, which u64
 /// satisfies. Built on one thread, driven and sampled on another, where
-/// the switches move: at [2] each moves, the switch_cell to a map_cell
+/// the switches move: at [2] each moves, the `switch_cell` to a `map_cell`
 /// whose value after the instant the steps view reads, and each
-/// switch_stream still forwards its old stream's event.
+/// `switch_stream` still forwards its old stream's event.
 #[test]
 fn a_threaded_graph_runs_every_switch_kind_on_another_thread() {
     let mut graph = Runtime::threaded();
@@ -285,7 +285,7 @@ fn a_threaded_graph_runs_every_switch_kind_on_another_thread() {
 /// Stage 6's construct in a `Threaded` graph: the closure and its output
 /// go through the mode's `Accepts` bounds, which `Send` closures over
 /// tokens and `u64` meet. Built on one thread; on another, each event runs
-/// the closure there, which builds a hold, a loop and a switch_stream's
+/// the closure there, which builds a hold, a loop and a `switch_stream`'s
 /// inner, and I/O code receives an input a closure built and sends to it.
 #[test]
 fn a_threaded_graph_runs_construct_closures_on_another_thread() {

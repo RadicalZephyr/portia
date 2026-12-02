@@ -212,7 +212,7 @@ impl<M: Mode> BuildContext<M> {
     /// included: marking reaches more than what steps (a hold behind a
     /// filter that rejects is marked and does not step), so whether a node
     /// fired is decided in dependency order. A node with watchers queues its
-    /// switch_streams for relink and does not descend into them, since they
+    /// `switch_streams` for relink and does not descend into them, since they
     /// are not its dependents.
     ///
     /// The node being walked and its position in its dependents list stay

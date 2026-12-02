@@ -59,7 +59,7 @@
 //! answer does not say what a switch followed: a cell of tokens cannot be
 //! observed. [`watch_switches`] makes a second program for the oracle, the
 //! same nodes and more, which observes each switch's selections, as the
-//! index its pick or map_cell takes, and every token its outer may select.
+//! index its pick or `map_cell` takes, and every token its outer may select.
 //! [`SwitchWatch::count`] reads the answer: which switches the comparison
 //! sees moved to another inner, and at how many instants the new inner or
 //! the old one fired or stepped at the instant of the move, which is where

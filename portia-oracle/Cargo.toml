@@ -13,3 +13,6 @@ publish = false
 portia.workspace = true
 # The strategies of `generate` are library code.
 proptest.workspace = true
+
+[lints]
+workspace = true

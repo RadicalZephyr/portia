@@ -10,6 +10,14 @@ rust-version = "1.85"
 license = "Apache-2.0"
 repository = "https://github.com/portia-rs/portia"
 
+# Lean on clippy for the Rust documentation conventions it can check, so the
+# docs review only has to judge what code can't.
+[workspace.lints.clippy]
+doc_markdown = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+too_long_first_doc_paragraph = "warn"
+
 [workspace.dependencies]
 portia = { path = "portia", version = "0.0.1" }
 portia-derive = { path = "portia-derive", version = "0.0.1" }

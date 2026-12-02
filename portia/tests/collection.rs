@@ -243,7 +243,7 @@ fn loops_are_collected_once_their_listeners_are_dropped() {
 /// A split and a defer, each two nodes, and a countdown loop through a
 /// defer: the output keeps its capture in reach, so both go together.
 /// Fourteen nodes: the input and its share, three captures and their
-/// outputs, the merge and its share, the loop, the or_else and its share,
+/// outputs, the merge and its share, the loop, the `or_else` and its share,
 /// and the accumulator.
 #[test]
 fn splits_and_defers_are_collected_once_their_listeners_are_dropped() {
@@ -280,9 +280,9 @@ fn splits_and_defers_are_collected_once_their_listeners_are_dropped() {
     );
 }
 
-/// A switch_cell, a switch_stream between shared streams, and a
-/// switch_stream between affine streams in constant cells, selected
-/// through a switch_cell, each selecting among inners its selector's
+/// A `switch_cell`, a `switch_stream` between shared streams, and a
+/// `switch_stream` between affine streams in constant cells, selected
+/// through a `switch_cell`, each selecting among inners its selector's
 /// closure captured and declared. Twenty nodes, two of them inputs.
 #[test]
 fn switches_are_collected_once_their_listeners_are_dropped() {
@@ -351,7 +351,7 @@ fn screen(b: &mut BuildContext, clicks: Shared<u32>, n: u32) -> Stream<Shown> {
 }
 
 /// Stage 6's navigation loop, RFD 4's dynamic pattern: every navigation
-/// builds a screen, a hold keeps the current one, and one switch_stream
+/// builds a screen, a hold keeps the current one, and one `switch_stream`
 /// takes its events; a click of 0 navigates. The build returns the clicks'
 /// input and the log, and the rest is reached from the log.
 fn navigation() -> (Runtime, Input<u32>, Cell<Vec<Shown>>) {
@@ -461,12 +461,12 @@ fn the_navigation_loop_stays_bounded_under_the_automatic_policy() {
 
 // ----------------------------------------------------------- cycles and deselected inners
 
-/// A cycle through a value (RFD 3). A constant holds a map_cell computed
+/// A cycle through a value (RFD 3). A constant holds a `map_cell` computed
 /// from a loop the constant defines, so the constant's value names a node
 /// that depends on the constant. Counted references would keep the three
 /// alive for ever, which is how sodium-rust leaks; tracing from the roots
 /// collects them once the anchor that roots them is dropped. The same
-/// cycle made at run time goes the same way: each `go` builds a map_cell
+/// cycle made at run time goes the same way: each `go` builds a `map_cell`
 /// over a hold, and a loop feeds it into that hold.
 #[test]
 fn a_cycle_through_a_value_is_collected_once_unrooted() {

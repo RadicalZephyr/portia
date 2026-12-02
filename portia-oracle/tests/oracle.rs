@@ -160,7 +160,7 @@ fn letter_cell(initial: char, steps: &[(&[i64], char)]) -> Observation {
 /// Events written as (time, value) pairs.
 type Timed<'a, T> = &'a [(&'a [i64], T)];
 
-/// sodium.hs's SwitchC vectors as a program: each inner cell a hold of
+/// sodium.hs's `SwitchC` vectors as a program: each inner cell a hold of
 /// letters, a selector stream that picks inner k at its times, a hold of
 /// cells starting at the first inner, and the switch.
 fn switch_program(inners: &[(char, Timed<'_, char>)], switches: Timed<'_, i64>) -> Program {
@@ -1405,7 +1405,7 @@ fn counter(ticks: usize, cap: Option<i64>) -> Program {
 /// k + 9 at [k]; anything else is -999, which the filter drops. So from the
 /// start, where the loop holds 0, every iterate is one step, and round k's
 /// is at [k]. With one loop the snapshot reads the hold's own loop (the
-/// wave). With more, each further loop is a map_cell of the one before and
+/// wave). With more, each further loop is a `map_cell` of the one before and
 /// the snapshot reads the last (the ring), so the step takes a round per
 /// loop at each instant.
 fn ring(loops: usize, ticks: i64) -> Program {
@@ -1593,12 +1593,12 @@ enum Drive {
 }
 
 /// The health-and-shield slice (research-loop-shapes, shapes 1 and 2b):
-/// three cell loops, max_health, shield and health, over the inputs heal
-/// (0), damage (1) and level_up (2). snapshot3 is two snapshots, the first
+/// three cell loops, `max_health`, shield and health, over the inputs heal
+/// (0), damage (1) and `level_up` (2). snapshot3 is two snapshots, the first
 /// passing on the delta plus the current health, which is all the clamp
 /// needs. The lifts of #52's rows follow: the fraction, as health * 1000 +
-/// max_health because expressions have no division, and effective. The
-/// answer is max_health, shield, took, delta, health, then the lifts.
+/// `max_health` because expressions have no division, and effective. The
+/// answer is `max_health`, shield, took, delta, health, then the lifts.
 fn slice(drive: Drive, fraction: bool, effective: bool, schedule: &[&[(usize, i64)]]) -> Program {
     let zero = || Literal(0);
     let mut definitions = vec![
@@ -1711,7 +1711,7 @@ fn slice(drive: Drive, fraction: bool, effective: bool, schedule: &[&[(usize, i6
     driven(3, definitions, observed, schedule)
 }
 
-/// Record 0003's instant: heal 100, level_up 100 and damage 50 in one
+/// Record 0003's instant: heal 100, `level_up` 100 and damage 50 in one
 /// transaction.
 const RECORD_0003: &[&[(usize, i64)]] = &[&[(0, 100), (2, 100), (1, 50)]];
 

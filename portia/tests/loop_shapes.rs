@@ -171,7 +171,7 @@ fn slice(b: &mut BuildContext, drive: Drive, lifts: Lifts, reads: Reads) -> Slic
     }
 }
 
-/// One instant of input: (heal, damage, level_up).
+/// One instant of input: (heal, damage, `level_up`).
 type Instant = (Option<u32>, Option<u32>, Option<u32>);
 
 /// Record 0003's instant, the sodium-rust#52 transaction.
@@ -280,10 +280,10 @@ fn assert_steps<A: PartialEq + Debug>(got: &[(usize, A)], expected: &[(usize, A)
 
 /// Shape 1, sodium-rust#52 (bevy-sodium 0003-lift2-loop-bug.rs): a lift
 /// is observation only, so health is 100 in every row. sodium-rust 2.1.3
-/// gives 100, 100, 60, 60. GHC (loop-shapes.md, shape 1): max_health `[1]
+/// gives 100, 100, 60, 60. GHC (loop-shapes.md, shape 1): `max_health` `[1]
 /// 200`, shield `[1] 0`, health `[1] 100`, fraction `[1] 0.5`, effective
 /// `[1] 100`, and each lift steps once in the instant although both of its
-/// inputs step there. The clamp reads max_health from before the instant,
+/// inputs step there. The clamp reads `max_health` from before the instant,
 /// so health is 100, not 140.
 #[test]
 fn sodium_rust_52_a_lift_does_not_change_its_inputs() {
@@ -312,7 +312,7 @@ fn sodium_rust_52_a_lift_does_not_change_its_inputs() {
 ///
 /// | | init | [1] | [2] | [3] | [4] | [5] | [6] | [7] |
 /// |---|---|---|---|---|---|---|---|---|
-/// | max_health | 100 | | 200 | | 250 | | | |
+/// | `max_health` | 100 | | 200 | | 250 | | | |
 /// | shield | 30 | 20 | 0 | 0 | | | 0 | |
 /// | health | 60 | 60 | 100 | 70 | 200 | 250 | 0 | 40 |
 /// | fraction | 0.6 | 0.6 | 0.5 | 0.35 | 0.8 | 1.0 | 0.0 | 0.16 |
@@ -367,7 +367,7 @@ fn the_health_and_shield_slice_over_the_seven_instant_schedule() {
 }
 
 /// The slice on the verification's edge schedule. GHC (Slice.hs, `edgeRun
-/// Full`, and the same for `ReadsForward`): max_health `[2] 110 [3] 110 [4]
+/// Full`, and the same for `ReadsForward`): `max_health` `[2] 110 [3] 110 [4]
 /// 115`, shield `[2] 0 [3] 0`, health `[1] 100 [2] 100 [3] 110`, fraction
 /// `[1] 1.0 [2] 100/110 [3] 1.0 [4] 110/115`, effective `[1] 130 [2] 100
 /// [3] 110`. At [2] the damage is absorbed and the heal is absent, so
@@ -400,11 +400,11 @@ fn the_health_and_shield_slice_over_the_edge_schedule() {
 }
 
 /// Shape 3b, the reductions sodium-rust#52 reports, reconstructed from its
-/// prose. GHC (loop-shapes.md, shape 3): at record 0003's instant NoMaxRead
-/// gives health 140 and NoMerge 40, in every row; on the long schedule
-/// NoMaxRead gives 60, 130, 100, 600, 700, 400, 440 at [1] to [7] (seven
-/// evaluations) and NoMerge 60, 30, 0, 0 at [1], [2], [3], [6]. Upstream,
-/// NoMaxRead still reproduced the bug and NoMerge did not.
+/// prose. GHC (loop-shapes.md, shape 3): at record 0003's instant `NoMaxRead`
+/// gives health 140 and `NoMerge` 40, in every row; on the long schedule
+/// `NoMaxRead` gives 60, 130, 100, 600, 700, 400, 440 at [1] to [7] (seven
+/// evaluations) and `NoMerge` 60, 30, 0, 0 at [1], [2], [3], [6]. Upstream,
+/// `NoMaxRead` still reproduced the bug and `NoMerge` did not.
 #[test]
 fn sodium_rust_52_reductions() {
     for seed in SEEDS {
@@ -473,8 +473,8 @@ fn shape_3c_health_steps_only_when_it_changes() {
 }
 
 /// Shape 2a, the slice's stage 1 (bevy-sodium commit 20dfa33): health and
-/// max_health only, heal and level-up meeting in one instant. GHC
-/// (loop-shapes.md, shape 2a): max_health `[1] 200`, health `[1] 100`,
+/// `max_health` only, heal and level-up meeting in one instant. GHC
+/// (loop-shapes.md, shape 2a): `max_health` `[1] 200`, health `[1] 100`,
 /// fraction `[1] 0.5`: the clamp uses the maximum from before the instant.
 #[test]
 fn the_slices_first_stage_clamps_by_the_maximum_before_the_instant() {
@@ -509,7 +509,7 @@ fn the_slices_first_stage_clamps_by_the_maximum_before_the_instant() {
 }
 
 /// The verification's two-input reading of #52's "two-sink version":
-/// heal and damage only, NoMaxRead's update, and the shield looped or a
+/// heal and damage only, `NoMaxRead`'s update, and the shield looped or a
 /// plain hold. Both readings reproduce the bug on sodium-rust 2.1.3
 /// (health 60 with the lift). GHC (Slice.hs, `two sinks`): health `[1]
 /// 140` at record 0003's heal and damage, with or without the lift, and
