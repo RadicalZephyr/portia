@@ -112,14 +112,20 @@ impl<M: Mode> BuildContext<M> {
     /// between two pumps, the coalescing function combines two sends inside
     /// one transaction, which slots never cause.
     ///
-    /// A slot feeds one input of one graph, and panics if it is connected
-    /// already; the graph disconnects it when it is dropped. A connection
+    /// A slot feeds one input of one graph; the graph disconnects it when
+    /// it is dropped. A connection
     /// is not a root: the input lives while something else reaches it, and
     /// an event for an input collected since is a stale send, found at
     /// `pump`, which drops the slot.
     ///
     /// The slot exists where a lock for it does: under `std`, and with the
     /// `critical-section` feature.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `slot` is connected already, on a foreign token, and on a
+    /// collected input. The panic escapes the build, so it poisons the
+    /// runtime.
     #[cfg(any(feature = "std", feature = "critical-section"))]
     pub fn connect<A: Send + 'static>(
         &mut self,
@@ -203,6 +209,8 @@ impl<A: 'static> CellLoop<A> {
     /// steps, and reads through to its value before and after each instant,
     /// so a stream view of the forward carries the definition's steps.
     ///
+    /// # Panics
+    ///
     /// Panics if the loop was declared in another scope, and if the new
     /// dependency would close a cycle, naming the cycle's nodes. The
     /// forward and the definition become one cell, so a loop of affine
@@ -259,6 +267,8 @@ impl<A: 'static> StateLoop<A> {
     /// [`State`](crate::State) or a [`Cell`]. As with [`CellLoop::close`], the forward's
     /// node depends on the definition from now on and reads through to it.
     ///
+    /// # Panics
+    ///
     /// Panics if the loop was declared in another scope, and if the new
     /// dependency would close a cycle, naming the cycle's nodes.
     pub fn close<X, C>(self, builder: &mut X, definition: C)
@@ -308,6 +318,8 @@ impl<A: 'static> StreamLoop<A> {
     ///     counts_loop.close(b, numbers.map(Rc::new)); // error: Rc is not Send
     /// });
     /// ```
+    ///
+    /// # Panics
     ///
     /// Panics if the loop was declared in another scope, and if the chain's
     /// source is the forward or depends on it, naming the cycle's nodes.

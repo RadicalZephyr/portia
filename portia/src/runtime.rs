@@ -287,6 +287,8 @@ impl<M: Mode> Runtime<M> {
     /// that builds repeatedly and lets the parts go uses
     /// [`build_anchored`](Runtime::build_anchored).
     ///
+    /// # Panics
+    ///
     /// Panics on a poisoned runtime. A panic inside the closure, or a loop
     /// it leaves open, escapes the transaction and poisons the runtime.
     pub fn build<R: Trace>(&mut self, f: impl FnOnce(&mut BuildContext<M>) -> R) -> R {
@@ -298,6 +300,10 @@ impl<M: Mode> Runtime<M> {
     /// collection frees what only it reached. Part of it can be kept by
     /// anchoring that part and dropping the rest. The bounds are
     /// `build`'s.
+    ///
+    /// # Panics
+    ///
+    /// Panics as [`build`](Runtime::build) does.
     pub fn build_anchored<R: Trace>(
         &mut self,
         f: impl FnOnce(&mut BuildContext<M>) -> R,
@@ -462,13 +468,15 @@ impl<M: Mode> Runtime<M> {
     /// [`defer`](crate::Source::defer) that fires starts, have run with
     /// theirs.
     ///
+    /// A collection that is due runs after it, once its child transactions
+    /// have run.
+    ///
+    /// # Panics
+    ///
     /// Panics on a foreign token or a poisoned graph. Sending to a collected
     /// input is unobservable by the semantics: a panic in debug builds and a
     /// no-op in release builds, which [`stale_operations`](Runtime::stale_operations)
     /// counts.
-    ///
-    /// A collection that is due runs after it, once its child transactions
-    /// have run.
     pub fn send<A: 'static>(&mut self, input: Input<A>, value: A)
     where
         M: Accepts<A>,
@@ -495,6 +503,11 @@ impl<M: Mode> Runtime<M> {
     /// Returns [`SendError::Stale`] on a collected input,
     /// [`SendError::ForeignGraph`] on a foreign token, and
     /// [`SendError::Poisoned`] on a poisoned graph. Nothing is sent.
+    ///
+    /// # Panics
+    ///
+    /// A panic in graph code or a listener the send runs passes through,
+    /// and poisons the graph.
     pub fn try_send<A: 'static>(&mut self, input: Input<A>, value: A) -> Result<(), SendError>
     where
         M: Accepts<A>,
@@ -1081,6 +1094,8 @@ impl<M: Mode> Runtime<M> {
     /// assert_eq!(graph.try_sample(doubled).err(), Some(TokenError::Stale));
     /// ```
     ///
+    /// # Panics
+    ///
     /// Panics on a foreign token or a poisoned graph. Anchoring a collected
     /// node is a panic in a debug build and, in a release build, a no-op
     /// that [`stale_operations`](Runtime::stale_operations) counts: the anchor
@@ -1178,6 +1193,8 @@ impl<M: Mode> Runtime<M> {
     /// slot is reused, oldest first, under a new generation, so every token
     /// naming the old node stays stale. The `Drop` of the values, events and
     /// closures it frees runs here; a panic in one poisons the graph.
+    ///
+    /// # Panics
     ///
     /// Panics on a poisoned graph.
     pub fn collect_garbage(&mut self) {
@@ -1285,6 +1302,8 @@ impl<M: Mode> Runtime<M> {
     /// opens, and its closure sends into it. A unit whose send fails is
     /// dropped whole, with none of its sends run, and the graph stays
     /// usable: the transaction closes without running.
+    ///
+    /// # Panics
     ///
     /// Panics on a poisoned graph; a panic in a unit's closure or in the
     /// transaction it runs poisons it. A send to an input collected before
@@ -1663,6 +1682,8 @@ impl<M: Mode> Tied<M> {
 impl<M: Mode> Transaction<'_, M> {
     /// Sends one value in this transaction.
     ///
+    /// # Panics
+    ///
     /// Panics on a foreign token and on a second send to a non-coalescing
     /// input. The panic escapes the transaction, so it poisons the graph.
     /// A send to a collected input is unobservable by the semantics: a
@@ -1719,6 +1740,8 @@ impl<M: Mode> Transaction<'_, M> {
     /// unit. One whose stream stayed silent is a panic in a debug build,
     /// once the unit is done and a collection that is due has run, and in a
     /// release build it is dropped.
+    ///
+    /// # Panics
     ///
     /// Panics on a foreign token, and on a collected node in a debug build,
     /// where a release build counts it, as [`send`](Transaction::send)
@@ -2546,6 +2569,10 @@ impl RemoteTransaction<'_> {
 
     /// Listens to a stream's next event in this unit, as
     /// [`IoTransaction::listen_once`] does. The listener must be `Send`.
+    #[expect(
+        clippy::missing_panics_doc,
+        reason = "its one panic is an engine invariant: a checked token registers"
+    )]
     pub fn listen_once<S, F>(&mut self, source: S, f: F)
     where
         S: Node + Send,
