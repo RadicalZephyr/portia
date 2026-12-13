@@ -8,4 +8,4 @@ use std::hint::black_box;
 
 use portia_bench::build::*;
 
-with_entries!(build_portable, PortableThreaded, []);
+with_entries!(build_portable, PortableThreaded, empty, []);

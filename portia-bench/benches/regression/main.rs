@@ -6,23 +6,24 @@
 //! compared. For now CI reports that failure without blocking the pull
 //! request; see the regression job in `ci.yml`.
 
-/// A benchmark of one entry in one setting, named for its entrypoint:
-/// at both sizes on `Local`, and on a fresh runtime elsewhere.
+/// A benchmark of one entry in one setting, named for its entrypoint: at
+/// `both` sizes, or on a fresh runtime only (`empty`).
 ///
 /// The setup is named through `self::`: from gungraun 0.20, `#[bench]` can't
 /// resolve a setup that arrives as a bare `macro_rules!` argument, and a path
-/// through `self::` resolves.
+/// through `self::` resolves. Each attribute is written out, too: made by a
+/// `$(...)*` repetition, gungraun's setup isn't found either.
 macro_rules! entry_bench {
-    ($name:ident, $entry:ident, Local) => {
+    ($name:ident, $entry:ident, $setting:ident, both) => {
         #[library_benchmark]
-        #[bench::empty(args = (Size::Empty), setup = self::$entry::<Local>::setup)]
-        #[bench::frame(args = (Size::Frame), setup = self::$entry::<Local>::setup)]
-        fn $name(mut entry: $entry<Local>) -> $entry<Local> {
+        #[bench::empty(args = (Size::Empty), setup = self::$entry::<$setting>::setup)]
+        #[bench::frame(args = (Size::Frame), setup = self::$entry::<$setting>::setup)]
+        fn $name(mut entry: $entry<$setting>) -> $entry<$setting> {
             entry.run();
             black_box(entry)
         }
     };
-    ($name:ident, $entry:ident, $setting:ident) => {
+    ($name:ident, $entry:ident, $setting:ident, empty) => {
         #[library_benchmark]
         #[bench::empty(args = (Size::Empty), setup = self::$entry::<$setting>::setup)]
         fn $name(mut entry: $entry<$setting>) -> $entry<$setting> {
@@ -32,14 +33,14 @@ macro_rules! entry_bench {
     };
 }
 
-/// One setting's group: a benchmark for every entry, after the group's
-/// own benchmarks in brackets.
+/// One setting's group: a benchmark for every entry at the sizes given,
+/// `both` or `empty`, after the group's own benchmarks in brackets.
 macro_rules! setting_group {
     (
-        $group:ident, $setting:ident, [$($own:ident),* $(,)?];
+        $group:ident, $setting:ident, $sizes:tt, [$($own:ident),* $(,)?];
         $(($name:ident, $entry:ident)),* $(,)?
     ) => {
-        $(entry_bench!($name, $entry, $setting);)*
+        $(entry_bench!($name, $entry, $setting, $sizes);)*
 
         library_benchmark_group!(
             name = $group;
@@ -52,9 +53,10 @@ macro_rules! setting_group {
 /// `setting_group!`. A new entry joins this list, and with it every
 /// setting's group.
 macro_rules! with_entries {
-    ($group:ident, $setting:ident, [$($own:ident),* $(,)?]) => {
+    ($group:ident, $setting:ident, $sizes:tt, [$($own:ident),* $(,)?]) => {
         setting_group!(
-            $group, $setting, [$($own),*];
+            $group, $setting, $sizes, [$($own),*];
+            (nothing, Nothings),
             (input, Inputs),
             (input_coalescing, CoalescingInputs),
             (input_cell, InputCells),
@@ -94,6 +96,7 @@ mod build_benches;
 mod build_portable_benches;
 mod build_threaded_benches;
 mod shapes_benches;
+mod tx_build_benches;
 
 use gungraun::{Callgrind, EventKind, LibraryBenchmarkConfig, main};
 
@@ -101,9 +104,10 @@ use build_benches::build;
 use build_portable_benches::build_portable;
 use build_threaded_benches::build_threaded;
 use shapes_benches::shapes;
+use tx_build_benches::tx_build;
 
 main!(
     config = LibraryBenchmarkConfig::default()
         .tool(Callgrind::default().soft_limits([(EventKind::Ir, 5.0)]));
-    library_benchmark_groups = shapes, build, build_threaded, build_portable
+    library_benchmark_groups = shapes, build, build_threaded, build_portable, tx_build
 );

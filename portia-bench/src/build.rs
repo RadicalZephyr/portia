@@ -11,6 +11,10 @@ use portia::{
     Runtime, Shared, Source, State, StateLoop, Stream, StreamLoop, Threaded, Trace,
 };
 
+use std::marker::PhantomData;
+
+use portia::Accepts;
+
 use crate::Frame;
 
 /// Calls in one measured build: enough that a build's fixed cost, about a
@@ -44,6 +48,10 @@ impl Size {
 pub trait Setting {
     type Mode: Mode;
 
+    /// What an entry in this setting holds: [`Calls`] for a build, and
+    /// [`TxCalls`] for a construct at transaction time.
+    type Harness<P, M>;
+
     /// The sizes an entry in this setting is measured and tested at.
     const SIZES: &'static [Size];
 
@@ -52,6 +60,8 @@ pub trait Setting {
 }
 
 impl Setting for Local {
+    type Harness<P, M> = Calls<Local, P, M>;
+
     type Mode = Local;
 
     const SIZES: &'static [Size] = &[Size::Empty, Size::Frame];
@@ -62,6 +72,8 @@ impl Setting for Local {
 }
 
 impl Setting for Threaded {
+    type Harness<P, M> = Calls<Threaded, P, M>;
+
     type Mode = Threaded;
 
     const SIZES: &'static [Size] = &[Size::Empty];
@@ -82,12 +94,31 @@ impl Setting for Threaded {
 pub struct PortableThreaded;
 
 impl Setting for PortableThreaded {
+    type Harness<P, M> = Calls<PortableThreaded, P, M>;
+
     type Mode = Threaded;
 
     const SIZES: &'static [Size] = Threaded::SIZES;
 
     fn runtime(size: Size) -> Runtime<Threaded> {
         Threaded::runtime(size)
+    }
+}
+
+/// A setting's entries at transaction time: the calls are made by a
+/// construct's closure, in the transaction an input's event fires it in,
+/// on the builder the closure is given.
+pub struct Tx<S>(PhantomData<S>);
+
+impl<S: Setting> Setting for Tx<S> {
+    type Mode = S::Mode;
+
+    type Harness<P, M> = TxCalls<S, P, M>;
+
+    const SIZES: &'static [Size] = S::SIZES;
+
+    fn runtime(size: Size) -> Runtime<S::Mode> {
+        S::runtime(size)
     }
 }
 
@@ -161,6 +192,51 @@ impl<P: Trace + 'static, M> Calls<PortableThreaded, P, M> {
     }
 }
 
+/// N calls to one entrypoint at transaction time: the runtime, the N
+/// prerequisites, and the input whose event carries them to a construct
+/// that makes the calls. The closure returns what they made as its event,
+/// so nothing is dropped in the measured transaction, and it captures no
+/// token, so there is nothing to declare with `depends`.
+pub struct TxCalls<S: Setting, P, M> {
+    graph: Runtime<S::Mode>,
+    prerequisites: Vec<P>,
+    input: Input<Vec<P>>,
+    _made: Stream<Vec<M>>,
+}
+
+impl<S: Setting, P: Trace + 'static, M> TxCalls<S, P, M>
+where
+    S::Mode: Accepts<Vec<P>>,
+{
+    /// A runtime of `size` with N prerequisites made by `prerequisite` in
+    /// one build, the input and construct `construct` makes in another,
+    /// and room reserved for `nodes` nodes a call.
+    fn new(
+        size: Size,
+        nodes: usize,
+        mut prerequisite: impl FnMut(&mut BuildContext<S::Mode>) -> P,
+        construct: impl FnOnce(&mut BuildContext<S::Mode>) -> (Input<Vec<P>>, Stream<Vec<M>>),
+    ) -> Self {
+        let mut graph = S::runtime(size);
+        let prerequisites = graph.build(|b| (0..N).map(|_| prerequisite(b)).collect());
+        let (input, made) = graph.build(construct);
+        graph.reserve_nodes(N * nodes);
+        TxCalls {
+            graph,
+            prerequisites,
+            input,
+            _made: made,
+        }
+    }
+
+    /// The measured transaction: the prerequisites sent to the construct,
+    /// which makes the calls.
+    fn run(&mut self) {
+        let prerequisites = std::mem::take(&mut self.prerequisites);
+        self.graph.send(self.input, prerequisites);
+    }
+}
+
 /// An entrypoint's [`Entry`] in each setting: its node count, the
 /// prerequisite each call consumes, and the call. It also makes the
 /// entry's tests, in a module named `$test`, one for each setting.
@@ -172,10 +248,12 @@ macro_rules! entry {
         $m:ty => |$b:ident, $arg:pat_param| $call:expr $(,)?
     ) => {
         $(#[$doc])*
-        pub struct $name<S: Setting>(Calls<S, $p, $m>);
+        pub struct $name<S: Setting>(S::Harness<$p, $m>);
 
         entry!(@direct $name, $nodes, Local, |$pb| $prerequisite, |$b, $arg| $call);
         entry!(@direct $name, $nodes, Threaded, |$pb| $prerequisite, |$b, $arg| $call);
+
+        entry!(@tx $name, $nodes, Local, $p, $m, |$pb| $prerequisite, |$b, $arg| $call);
 
         impl Entry for $name<PortableThreaded> {
             type Setting = PortableThreaded;
@@ -212,6 +290,55 @@ macro_rules! entry {
             #[test]
             fn portable() {
                 tests::makes_its_nodes::<$name<PortableThreaded>>();
+            }
+
+            #[test]
+            fn tx_local() {
+                tests::makes_its_nodes::<$name<Tx<Local>>>();
+            }
+        }
+    };
+
+    // A setting's entry at transaction time, its calls made by a construct
+    // on the build context itself.
+    (
+        @tx $name:ident, $nodes:expr, $setting:ident, $p:ty, $m:ty,
+        |$pb:ident| $prerequisite:expr,
+        |$b:ident, $arg:pat_param| $call:expr
+    ) => {
+        impl Entry for $name<Tx<$setting>> {
+            type Setting = Tx<$setting>;
+
+            const NODES: usize = $nodes;
+
+            fn setup(size: Size) -> Self {
+                $name(TxCalls::new(
+                    size,
+                    Self::NODES,
+                    |$pb| $prerequisite,
+                    |b| {
+                        let (events, input) = b.input::<Vec<$p>>();
+                        let mut made: Vec<$m> = Vec::with_capacity(N);
+                        let made = events.construct(
+                            b,
+                            move |$b: &mut BuildContext<$setting>, prerequisites: Vec<$p>| {
+                                for $arg in prerequisites {
+                                    made.push($call);
+                                }
+                                std::mem::take(&mut made)
+                            },
+                        );
+                        (input, made)
+                    },
+                ))
+            }
+
+            fn run(&mut self) {
+                self.0.run();
+            }
+
+            fn runtime(&self) -> &Runtime<$setting> {
+                &self.0.graph
             }
         }
     };
@@ -256,6 +383,14 @@ macro_rules! state {
             .accumulate_mut($b, 0u64, |x, s: &mut u64| *s ^= x)
     };
 }
+
+entry!(
+    /// No entrypoint: N calls that make nothing, so that what the measured
+    /// build or transaction costs before any call shows.
+    Nothings, nothings, 0,
+    () => |_b| (),
+    () => |_b, ()| (),
+);
 
 entry!(
     /// `input`.

@@ -67,13 +67,23 @@
 //! it; `-` is none yet. A new entrypoint joins this list with its
 //! benchmark, and joins `with_entries!` in `main.rs`, which measures it in
 //! every setting under the same name: on `Local` in this module's `build`
-//! group, on `Threaded` in `build_threaded`, and through `Portable` over a
-//! `Threaded` runtime in `build_portable`.
+//! group, on `Threaded` in `build_threaded`, through `Portable` over a
+//! `Threaded` runtime in `build_portable`, and at transaction time on
+//! `Local` in `tx_build`.
 //!
 //! Every setting measures every entrypoint, not one for each builder
 //! primitive: an entrypoint is separate machine code for each builder, so
 //! an optimization can change what it does before its primitive, or help
 //! one setting and cost another.
+//!
+//! At transaction time, a construct's closure makes the N calls, in the
+//! transaction an input's event fires it in, and returns what they made as
+//! its event. The prerequisites arrive as that event, so the closure
+//! captures no token. Inside a construct an entrypoint runs the same
+//! machine code as at build time, but each new node joins a transaction
+//! in progress, scheduled and run at its creation instant, and that work
+//! depends on the kind of node; so this too is every entrypoint, not one
+//! for each primitive.
 //!
 //! - `input`: `input`
 //! - `input_coalescing`: `input_coalescing`
@@ -104,10 +114,10 @@
 //! - `switch_cell`, on a `Cell` and on a `State`: `switch_cell`, `switch_cell_state`
 //! - `switch_stream`: `switch_stream`
 //!
-//! Inside a `construct` at transaction time: none yet.
-//!
 //! The fixed costs: `Runtime::local`, `runtime_local`; an empty `build`,
-//! `empty_build`; an empty `build_anchored`, `empty_build_anchored`.
+//! `empty_build`; an empty `build_anchored`, `empty_build_anchored`; and
+//! in every group, `nothing`, N calls that make nothing, which is what an
+//! entry's count includes before its calls.
 
 use gungraun::{library_benchmark, library_benchmark_group};
 use std::hint::black_box;
@@ -139,5 +149,6 @@ fn empty_build_anchored(mut graph: Runtime) -> (Runtime, Anchored<()>) {
 with_entries!(
     build,
     Local,
+    both,
     [runtime_local, empty_build, empty_build_anchored]
 );
