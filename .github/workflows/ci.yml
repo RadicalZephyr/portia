@@ -34,9 +34,10 @@ jobs:
     name: Test (${{ matrix.profile }})
     runs-on: ubuntu-latest
     env:
-      # GHC does not run in CI (RFD 1), so the oracle's tests say they
-      # skipped instead of panicking with the install hint.
-      PORTIA_ORACLE: skip
+      # The oracle's random programs, and every other property test, run on
+      # one seed, so a run's result is reproducible and a new failure points
+      # at the change that caused it. oracle-fresh.yml runs fresh seeds.
+      PROPTEST_RNG_SEED: "20261212"
     strategy:
       matrix:
         profile: [debug, release]
@@ -44,6 +45,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+      # The oracle's tests build Oracle.hs with GHC and HUnit.
+      - name: Install GHC
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ghc libghc-hunit-dev
       - name: Test
         run: cargo test --workspace --all-features ${{ matrix.profile == 'release' && '--release' || '' }}
 
