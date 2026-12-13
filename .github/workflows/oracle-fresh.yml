@@ -12,6 +12,9 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
+  # The runner image's own GHC, from GHCup, comes first on the PATH and has
+  # no HUnit; apt's HUnit is registered with apt's GHC.
+  PORTIA_GHC: /usr/bin/ghc
 
 jobs:
   oracle:

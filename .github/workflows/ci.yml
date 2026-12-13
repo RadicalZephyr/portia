@@ -38,6 +38,9 @@ jobs:
       # one seed, so a run's result is reproducible and a new failure points
       # at the change that caused it. oracle-fresh.yml runs fresh seeds.
       PROPTEST_RNG_SEED: "20261212"
+      # The runner image's own GHC, from GHCup, comes first on the PATH and
+      # has no HUnit; apt's HUnit is registered with apt's GHC.
+      PORTIA_GHC: /usr/bin/ghc
     strategy:
       matrix:
         profile: [debug, release]
