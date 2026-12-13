@@ -5,7 +5,10 @@
 
 use std::hint::black_box;
 
-use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
+use criterion::{
+    BatchSize, BenchmarkId, Criterion, SamplingMode, Throughput, criterion_group, criterion_main,
+};
+use portia_bench::growth::{self, BOUNDARIES, Case};
 use portia_bench::{
     FanOut, FanOutBaseline, Frame, FrameBaseline, Shallow, ShallowBaseline, payload,
 };
@@ -139,5 +142,45 @@ fn fan_out(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, the_payload, shallow, frame, frame_batch, fan_out);
+/// Information, not held to the bar: a build of a hundred holds into an
+/// arena a quarter below a capacity boundary (`baseline`), just below it so
+/// the build crosses (`crossing`), and just below it with the hundred
+/// reserved (`reserved`). Read `crossing` and `reserved` as ratios to
+/// `baseline` at the same boundary. See [`portia_bench::growth`].
+///
+/// Most of a crossing's cost is kernel time, remapping and faulting in
+/// pages, which a busy machine makes noisy: run it on an idle one, after
+/// `ijust idle-machine`, and `ijust idle-machine-reset` afterwards.
+///
+/// Each build runs on an arena made in `iter_batched`'s setup and hands it
+/// back, so neither the setup nor the drop is timed.
+fn arena_growth(c: &mut Criterion) {
+    let mut group = c.benchmark_group("growth");
+    group.sampling_mode(SamplingMode::Flat);
+    for boundary in BOUNDARIES {
+        for (name, case) in Case::ALL {
+            group.bench_function(BenchmarkId::new(name, boundary), |b| {
+                b.iter_batched(
+                    || growth::prepare(case, boundary),
+                    |mut p| {
+                        black_box(growth::build(&mut p));
+                        p
+                    },
+                    BatchSize::PerIteration,
+                )
+            });
+        }
+    }
+    group.finish();
+}
+
+criterion_group!(
+    benches,
+    the_payload,
+    shallow,
+    frame,
+    frame_batch,
+    fan_out,
+    arena_growth
+);
 criterion_main!(benches);

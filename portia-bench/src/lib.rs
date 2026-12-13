@@ -7,9 +7,12 @@
 //! switches and lands with them.
 //!
 //! [`build`] holds what the build benchmarks measure: one entrypoint's
-//! calls, into a graph of a given size.
+//! calls, into a graph of a given size. [`growth`] holds what the `shapes`
+//! bench's `growth` group measures: a build that crosses one of the
+//! arena's doublings, next to one that doesn't and one that reserved.
 
 pub mod build;
+pub mod growth;
 
 use std::cell::Cell as StdCell;
 use std::hint::black_box;
