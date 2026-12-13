@@ -4,9 +4,11 @@
 //! Each entrypoint's benchmark is one build of `N` calls to it, into a
 //! fresh runtime (`empty`) and into the frame shape's 10,002 nodes
 //! (`frame`), so that a cost that grows with the graph shows. That is on
-//! `Local`; the other settings, in their own groups, build into a fresh
-//! runtime only. The frame shape is `Local`, and on `Local` no entry's
-//! count was more than 1.6% from its fresh runtime's. Setup builds
+//! `Local` at build time; every other group measures a fresh runtime
+//! only. The frame shape is `Local`, on `Local` no entry's count was more
+//! than 1.6% from its fresh runtime's, and a frame-sized benchmark costs
+//! twice the bench time, since its setup rebuilds the frame under
+//! valgrind. Setup builds
 //! what the calls consume, N of each since streams are affine, outside
 //! what is counted, and the body hands the runtime back, so its drop isn't
 //! counted either. Collection is manual, since a collection that falls due
@@ -68,8 +70,8 @@
 //! benchmark, and joins `with_entries!` in `main.rs`, which measures it in
 //! every setting under the same name: on `Local` in this module's `build`
 //! group, on `Threaded` in `build_threaded`, through `Portable` over a
-//! `Threaded` runtime in `build_portable`, and at transaction time on
-//! `Local` in `tx_build`.
+//! `Threaded` runtime in `build_portable`, and at transaction time in
+//! `tx_build`, `tx_build_threaded` and `tx_build_portable`.
 //!
 //! Every setting measures every entrypoint, not one for each builder
 //! primitive: an entrypoint is separate machine code for each builder, so
@@ -83,7 +85,12 @@
 //! machine code as at build time, but each new node joins a transaction
 //! in progress, scheduled and run at its creation instant, and that work
 //! depends on the kind of node; so this too is every entrypoint, not one
-//! for each primitive.
+//! for each primitive. When it was first measured, on `Local`, every
+//! entry's calls cost within 1% at transaction time of what they cost at
+//! build time. Every setting is measured anyway: a later change can make
+//! the two paths diverge, and with every entrypoint already called from
+//! more than one place, the counts are past the change from one caller
+//! to two that has moved them most.
 //!
 //! - `input`: `input`
 //! - `input_coalescing`: `input_coalescing`

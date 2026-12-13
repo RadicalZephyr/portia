@@ -115,7 +115,9 @@ impl<S: Setting> Setting for Tx<S> {
 
     type Harness<P, M> = TxCalls<S, P, M>;
 
-    const SIZES: &'static [Size] = S::SIZES;
+    /// A fresh runtime only: on `Local` the frame size found nothing at
+    /// build time, and costs twice the bench time of a fresh runtime.
+    const SIZES: &'static [Size] = &[Size::Empty];
 
     fn runtime(size: Size) -> Runtime<S::Mode> {
         S::runtime(size)
@@ -254,6 +256,43 @@ macro_rules! entry {
         entry!(@direct $name, $nodes, Threaded, |$pb| $prerequisite, |$b, $arg| $call);
 
         entry!(@tx $name, $nodes, Local, $p, $m, |$pb| $prerequisite, |$b, $arg| $call);
+        entry!(@tx $name, $nodes, Threaded, $p, $m, |$pb| $prerequisite, |$b, $arg| $call);
+
+        impl Entry for $name<Tx<PortableThreaded>> {
+            type Setting = Tx<PortableThreaded>;
+
+            const NODES: usize = $nodes;
+
+            fn setup(size: Size) -> Self {
+                $name(TxCalls::new(
+                    size,
+                    Self::NODES,
+                    |$pb| $prerequisite,
+                    |b: &mut BuildContext<Threaded>| {
+                        let (events, input) = b.input::<Vec<$p>>();
+                        let mut made: Vec<$m> = Vec::with_capacity(N);
+                        let made = events.construct(
+                            &mut b.portable(),
+                            move |$b: &mut Portable<'_>, prerequisites: Vec<$p>| {
+                                for $arg in prerequisites {
+                                    made.push($call);
+                                }
+                                std::mem::take(&mut made)
+                            },
+                        );
+                        (input, made)
+                    },
+                ))
+            }
+
+            fn run(&mut self) {
+                self.0.run();
+            }
+
+            fn runtime(&self) -> &Runtime<Threaded> {
+                &self.0.graph
+            }
+        }
 
         impl Entry for $name<PortableThreaded> {
             type Setting = PortableThreaded;
@@ -295,6 +334,16 @@ macro_rules! entry {
             #[test]
             fn tx_local() {
                 tests::makes_its_nodes::<$name<Tx<Local>>>();
+            }
+
+            #[test]
+            fn tx_threaded() {
+                tests::makes_its_nodes::<$name<Tx<Threaded>>>();
+            }
+
+            #[test]
+            fn tx_portable() {
+                tests::makes_its_nodes::<$name<Tx<PortableThreaded>>>();
             }
         }
     };

@@ -97,6 +97,8 @@ mod build_portable_benches;
 mod build_threaded_benches;
 mod shapes_benches;
 mod tx_build_benches;
+mod tx_build_portable_benches;
+mod tx_build_threaded_benches;
 
 use gungraun::{Callgrind, EventKind, LibraryBenchmarkConfig, main};
 
@@ -105,9 +107,13 @@ use build_portable_benches::build_portable;
 use build_threaded_benches::build_threaded;
 use shapes_benches::shapes;
 use tx_build_benches::tx_build;
+use tx_build_portable_benches::tx_build_portable;
+use tx_build_threaded_benches::tx_build_threaded;
 
 main!(
     config = LibraryBenchmarkConfig::default()
         .tool(Callgrind::default().soft_limits([(EventKind::Ir, 5.0)]));
-    library_benchmark_groups = shapes, build, build_threaded, build_portable, tx_build
+    library_benchmark_groups =
+        shapes, build, build_threaded, build_portable,
+        tx_build, tx_build_threaded, tx_build_portable
 );
