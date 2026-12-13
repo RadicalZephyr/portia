@@ -61,7 +61,8 @@
 //! it; `-` is none yet. A new entrypoint joins this list with its
 //! benchmark, and joins `with_entries!` in `main.rs`, which measures it in
 //! every setting under the same name: on `Local` in this module's `build`
-//! group, and on `Threaded` in `build_threaded`.
+//! group, on `Threaded` in `build_threaded`, and through `Portable` over a
+//! `Threaded` runtime in `build_portable`.
 //!
 //! Every setting measures every entrypoint, not one for each builder
 //! primitive: an entrypoint is separate machine code for each builder, so

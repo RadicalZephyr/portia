@@ -7,8 +7,8 @@
 //! the regression bench's `build_benches` module.
 
 use portia::{
-    BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Lift, Local, Mode, Runtime,
-    Shared, Source, State, StateLoop, Stream, StreamLoop, Threaded, Trace,
+    BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Lift, Local, Mode, Portable,
+    Runtime, Shared, Source, State, StateLoop, Stream, StreamLoop, Threaded, Trace,
 };
 
 use crate::Frame;
@@ -77,6 +77,20 @@ impl Setting for Threaded {
     }
 }
 
+/// Calls through a [`Portable`] over a `Threaded` runtime: one `portable()`
+/// a build, as a core that runs in both modes would make.
+pub struct PortableThreaded;
+
+impl Setting for PortableThreaded {
+    type Mode = Threaded;
+
+    const SIZES: &'static [Size] = Threaded::SIZES;
+
+    fn runtime(size: Size) -> Runtime<Threaded> {
+        Threaded::runtime(size)
+    }
+}
+
 /// One node-creating entrypoint in one setting: what its measured build
 /// needs, and the build.
 pub trait Entry: Sized {
@@ -133,6 +147,20 @@ impl<S: Setting, P: Trace + 'static, M> Calls<S, P, M> {
     }
 }
 
+impl<P: Trace + 'static, M> Calls<PortableThreaded, P, M> {
+    /// The measured build: `call` on each prerequisite, through one
+    /// `Portable` that borrows the build context.
+    fn run_portable(&mut self, mut call: impl FnMut(&mut Portable<'_>, P) -> M) {
+        let (prerequisites, made) = (&mut self.prerequisites, &mut self.made);
+        self.graph.build(|b| {
+            let mut portable = b.portable();
+            for p in prerequisites.drain(..) {
+                made.push(call(&mut portable, p));
+            }
+        });
+    }
+}
+
 /// An entrypoint's [`Entry`] in each setting: its node count, the
 /// prerequisite each call consumes, and the call. It also makes the
 /// entry's tests, in a module named `$test`, one for each setting.
@@ -149,6 +177,24 @@ macro_rules! entry {
         entry!(@direct $name, $nodes, Local, |$pb| $prerequisite, |$b, $arg| $call);
         entry!(@direct $name, $nodes, Threaded, |$pb| $prerequisite, |$b, $arg| $call);
 
+        impl Entry for $name<PortableThreaded> {
+            type Setting = PortableThreaded;
+
+            const NODES: usize = $nodes;
+
+            fn setup(size: Size) -> Self {
+                $name(Calls::new(size, Self::NODES, |$pb| $prerequisite))
+            }
+
+            fn run(&mut self) {
+                self.0.run_portable(|$b, $arg| $call);
+            }
+
+            fn runtime(&self) -> &Runtime<Threaded> {
+                &self.0.graph
+            }
+        }
+
         #[cfg(test)]
         mod $test {
             use super::*;
@@ -161,6 +207,11 @@ macro_rules! entry {
             #[test]
             fn threaded() {
                 tests::makes_its_nodes::<$name<Threaded>>();
+            }
+
+            #[test]
+            fn portable() {
+                tests::makes_its_nodes::<$name<PortableThreaded>>();
             }
         }
     };

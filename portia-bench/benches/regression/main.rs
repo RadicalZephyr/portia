@@ -91,17 +91,19 @@ macro_rules! with_entries {
 }
 
 mod build_benches;
+mod build_portable_benches;
 mod build_threaded_benches;
 mod shapes_benches;
 
 use gungraun::{Callgrind, EventKind, LibraryBenchmarkConfig, main};
 
 use build_benches::build;
+use build_portable_benches::build_portable;
 use build_threaded_benches::build_threaded;
 use shapes_benches::shapes;
 
 main!(
     config = LibraryBenchmarkConfig::default()
         .tool(Callgrind::default().soft_limits([(EventKind::Ir, 5.0)]));
-    library_benchmark_groups = shapes, build, build_threaded
+    library_benchmark_groups = shapes, build, build_threaded, build_portable
 );
