@@ -197,8 +197,11 @@ impl<P: Trace + 'static, M> Calls<PortableThreaded, P, M> {
 /// N calls to one entrypoint at transaction time: the runtime, the N
 /// prerequisites, and the input whose event carries them to a construct
 /// that makes the calls. The closure returns what they made as its event,
-/// so nothing is dropped in the measured transaction, and it captures no
-/// token, so there is nothing to declare with `depends`.
+/// and keeps the emptied buffer the prerequisites came in, so nothing is
+/// dropped in the measured transaction: the event stays in the
+/// construct's slot after it, and the empty `Vec` the closure swaps out
+/// for the buffer never allocated. It captures no token, so there is
+/// nothing to declare with `depends`.
 pub struct TxCalls<S: Setting, P, M> {
     graph: Runtime<S::Mode>,
     prerequisites: Vec<P>,
@@ -271,12 +274,14 @@ macro_rules! entry {
                     |b: &mut BuildContext<Threaded>| {
                         let (events, input) = b.input::<Vec<$p>>();
                         let mut made: Vec<$m> = Vec::with_capacity(N);
+                        let mut kept: Vec<$p> = Vec::new();
                         let made = events.construct(
                             &mut b.portable(),
-                            move |$b: &mut Portable<'_>, prerequisites: Vec<$p>| {
-                                for $arg in prerequisites {
+                            move |$b: &mut Portable<'_>, mut prerequisites: Vec<$p>| {
+                                for $arg in prerequisites.drain(..) {
                                     made.push($call);
                                 }
+                                std::mem::swap(&mut kept, &mut prerequisites);
                                 std::mem::take(&mut made)
                             },
                         );
@@ -368,12 +373,14 @@ macro_rules! entry {
                     |b| {
                         let (events, input) = b.input::<Vec<$p>>();
                         let mut made: Vec<$m> = Vec::with_capacity(N);
+                        let mut kept: Vec<$p> = Vec::new();
                         let made = events.construct(
                             b,
-                            move |$b: &mut BuildContext<$setting>, prerequisites: Vec<$p>| {
-                                for $arg in prerequisites {
+                            move |$b: &mut BuildContext<$setting>, mut prerequisites: Vec<$p>| {
+                                for $arg in prerequisites.drain(..) {
                                     made.push($call);
                                 }
+                                std::mem::swap(&mut kept, &mut prerequisites);
                                 std::mem::take(&mut made)
                             },
                         );
