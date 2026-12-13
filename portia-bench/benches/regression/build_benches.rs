@@ -6,7 +6,7 @@
 //! (`frame`), so that a cost that grows with the graph shows. That is on
 //! `Local` at build time; every other group measures a fresh runtime
 //! only. The frame shape is `Local`, on `Local` no entry's count was more
-//! than 1.6% from its fresh runtime's, and a frame-sized benchmark costs
+//! than 1.5% from its fresh runtime's, and a frame-sized benchmark costs
 //! twice the bench time, since its setup rebuilds the frame under
 //! valgrind. Setup builds
 //! what the calls consume, N of each since streams are affine, outside
@@ -28,6 +28,12 @@
 //! slots, so every entrypoint would be measured on a path the first build
 //! never takes.
 //!
+//! `Runtime::reserve_nodes` also reserves the list of the nodes a
+//! transaction created. Before it did, that list grew from nothing in the
+//! measured build of every entry whose setup made no nodes, and on a
+//! fresh runtime `input`, `constant` and `never` cost 5% more than on the
+//! frame.
+//!
 //! What growth costs isn't measured here. Most of it is the kernel
 //! remapping the arena's blocks and faulting in their pages, which
 //! callgrind doesn't count, so an instruction count sees a fraction of it,
@@ -35,7 +41,8 @@
 //! question, for the shapes benches run by hand.
 //!
 //! `portia_bench::build`'s tests check that each benchmark's build makes
-//! the nodes it claims, at both sizes, and doesn't grow the arena.
+//! the nodes it claims, at every size its setting is measured at, and
+//! grows neither the arena nor the list of created nodes.
 //!
 //! # When a count moves
 //!
@@ -85,12 +92,13 @@
 //! machine code as at build time, but each new node joins a transaction
 //! in progress, scheduled and run at its creation instant, and that work
 //! depends on the kind of node; so this too is every entrypoint, not one
-//! for each primitive. When it was first measured, on `Local`, every
-//! entry's calls cost within 1% at transaction time of what they cost at
-//! build time. Every setting is measured anyway: a later change can make
-//! the two paths diverge, and with every entrypoint already called from
-//! more than one place, the counts are past the change from one caller
-//! to two that has moved them most.
+//! for each primitive. When last measured, every entry's calls cost
+//! within 1.4% at transaction time of what they cost at build time, in
+//! every setting, beyond the transaction's own fixed cost of about 950
+//! instructions more than a build's. Every setting is measured anyway: a
+//! later change can make the two paths diverge, and with every entrypoint
+//! already called from more than one place, the counts are past the
+//! change from one caller to two that has moved them most.
 //!
 //! - `input`: `input`
 //! - `input_coalescing`: `input_coalescing`
