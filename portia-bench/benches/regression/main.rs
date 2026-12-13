@@ -6,16 +6,102 @@
 //! compared. For now CI reports that failure without blocking the pull
 //! request; see the regression job in `ci.yml`.
 
+/// A benchmark of one entry in one setting, named for its entrypoint:
+/// at both sizes on `Local`, and on a fresh runtime elsewhere.
+///
+/// The setup is named through `self::`: from gungraun 0.20, `#[bench]` can't
+/// resolve a setup that arrives as a bare `macro_rules!` argument, and a path
+/// through `self::` resolves.
+macro_rules! entry_bench {
+    ($name:ident, $entry:ident, Local) => {
+        #[library_benchmark]
+        #[bench::empty(args = (Size::Empty), setup = self::$entry::<Local>::setup)]
+        #[bench::frame(args = (Size::Frame), setup = self::$entry::<Local>::setup)]
+        fn $name(mut entry: $entry<Local>) -> $entry<Local> {
+            entry.run();
+            black_box(entry)
+        }
+    };
+    ($name:ident, $entry:ident, $setting:ident) => {
+        #[library_benchmark]
+        #[bench::empty(args = (Size::Empty), setup = self::$entry::<$setting>::setup)]
+        fn $name(mut entry: $entry<$setting>) -> $entry<$setting> {
+            entry.run();
+            black_box(entry)
+        }
+    };
+}
+
+/// One setting's group: a benchmark for every entry, after the group's
+/// own benchmarks in brackets.
+macro_rules! setting_group {
+    (
+        $group:ident, $setting:ident, [$($own:ident),* $(,)?];
+        $(($name:ident, $entry:ident)),* $(,)?
+    ) => {
+        $(entry_bench!($name, $entry, $setting);)*
+
+        library_benchmark_group!(
+            name = $group;
+            benchmarks = $($own,)* $($name),*
+        );
+    };
+}
+
+/// Every entry, as its benchmark's name and its type, handed to
+/// `setting_group!`. A new entry joins this list, and with it every
+/// setting's group.
+macro_rules! with_entries {
+    ($group:ident, $setting:ident, [$($own:ident),* $(,)?]) => {
+        setting_group!(
+            $group, $setting, [$($own),*];
+            (input, Inputs),
+            (input_coalescing, CoalescingInputs),
+            (input_cell, InputCells),
+            (input_cell_coalescing, CoalescingInputCells),
+            (constant, Constants),
+            (never, Nevers),
+            (cell_loop, CellLoops),
+            (state_loop, StateLoops),
+            (stream_loop, StreamLoops),
+            (share, Shares),
+            (node, Nodes),
+            (hold, Holds),
+            (accumulate, Accumulates),
+            (accumulate_mut, AccumulateMuts),
+            (scan, Scans),
+            (merge, Merges),
+            (or_else, OrElses),
+            (unzip, Unzips),
+            (split, Splits),
+            (defer, Defers),
+            (construct, Constructs),
+            (map_cell, MapCells),
+            (map_cell_state, MapStates),
+            (lift2, Lift2s),
+            (lift6, Lift6s),
+            (steps, Steps),
+            (steps_with_current, StepsWithCurrents),
+            (calm, Calms),
+            (switch_cell, SwitchCells),
+            (switch_cell_state, SwitchStates),
+            (switch_stream, SwitchStreams),
+        );
+    };
+}
+
 mod build_benches;
+mod build_threaded_benches;
 mod shapes_benches;
 
 use gungraun::{Callgrind, EventKind, LibraryBenchmarkConfig, main};
 
 use build_benches::build;
+use build_threaded_benches::build_threaded;
 use shapes_benches::shapes;
 
 main!(
     config = LibraryBenchmarkConfig::default()
         .tool(Callgrind::default().soft_limits([(EventKind::Ir, 5.0)]));
-    library_benchmark_groups = shapes, build
+    library_benchmark_groups = shapes, build, build_threaded
 );

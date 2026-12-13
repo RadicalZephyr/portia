@@ -3,7 +3,10 @@
 //!
 //! Each entrypoint's benchmark is one build of `N` calls to it, into a
 //! fresh runtime (`empty`) and into the frame shape's 10,002 nodes
-//! (`frame`), so that a cost that grows with the graph shows. Setup builds
+//! (`frame`), so that a cost that grows with the graph shows. That is on
+//! `Local`; the other settings, in their own groups, build into a fresh
+//! runtime only. The frame shape is `Local`, and on `Local` no entry's
+//! count was more than 1.6% from its fresh runtime's. Setup builds
 //! what the calls consume, N of each since streams are affine, outside
 //! what is counted, and the body hands the runtime back, so its drop isn't
 //! counted either. Collection is manual, since a collection that falls due
@@ -56,9 +59,14 @@
 //!
 //! Every entrypoint that creates a node, and the benchmark that measures
 //! it; `-` is none yet. A new entrypoint joins this list with its
-//! benchmark.
+//! benchmark, and joins `with_entries!` in `main.rs`, which measures it in
+//! every setting under the same name: on `Local` in this module's `build`
+//! group, and on `Threaded` in `build_threaded`.
 //!
-//! On `Local`, each entrypoint:
+//! Every setting measures every entrypoint, not one for each builder
+//! primitive: an entrypoint is separate machine code for each builder, so
+//! an optimization can change what it does before its primitive, or help
+//! one setting and cost another.
 //!
 //! - `input`: `input`
 //! - `input_coalescing`: `input_coalescing`
@@ -89,18 +97,7 @@
 //! - `switch_cell`, on a `Cell` and on a `State`: `switch_cell`, `switch_cell_state`
 //! - `switch_stream`: `switch_stream`
 //!
-//! On `Threaded`, through `Portable`, and inside a `construct` at
-//! transaction time, one entrypoint for each builder primitive, since the
-//! entrypoints share the primitives' code there:
-//!
-//! - `make`: -
-//! - `make_pair`: -
-//! - `make_switch_cell`: -
-//! - `make_switch_stream`: -
-//! - `make_construct`: -
-//! - `open_forward`: -
-//! - `close_cell`: -
-//! - `close_stream`: -
+//! Inside a `construct` at transaction time: none yet.
 //!
 //! The fixed costs: `Runtime::local`, `runtime_local`; an empty `build`,
 //! `empty_build`; an empty `build_anchored`, `empty_build_anchored`.
@@ -109,12 +106,7 @@ use gungraun::{library_benchmark, library_benchmark_group};
 use std::hint::black_box;
 
 use portia::{Anchored, Local, Runtime};
-use portia_bench::build::{
-    AccumulateMuts, Accumulates, Calms, CellLoops, CoalescingInputCells, CoalescingInputs,
-    Constants, Constructs, Defers, Entry, Holds, InputCells, Inputs, Lift2s, Lift6s, MapCells,
-    MapStates, Merges, Nevers, Nodes, OrElses, Scans, Shares, Size, Splits, StateLoops, Steps,
-    StepsWithCurrents, StreamLoops, SwitchCells, SwitchStates, SwitchStreams, Unzips,
-};
+use portia_bench::build::*;
 
 #[library_benchmark]
 fn runtime_local() -> Runtime {
@@ -137,63 +129,8 @@ fn empty_build_anchored(mut graph: Runtime) -> (Runtime, Anchored<()>) {
     (graph, anchored)
 }
 
-/// A benchmark of one entry at both sizes, named for its entrypoint.
-///
-/// The setup is named through `self::`: from gungraun 0.20, `#[bench]` can't
-/// resolve a setup that arrives as a bare `macro_rules!` argument, and a path
-/// through `self::` resolves.
-macro_rules! entry_bench {
-    ($name:ident, $entry:ident) => {
-        #[library_benchmark]
-        #[bench::empty(args = (Size::Empty), setup = self::$entry::<Local>::setup)]
-        #[bench::frame(args = (Size::Frame), setup = self::$entry::<Local>::setup)]
-        fn $name(mut entry: $entry<Local>) -> $entry<Local> {
-            entry.run();
-            black_box(entry)
-        }
-    };
-}
-
-entry_bench!(input, Inputs);
-entry_bench!(input_coalescing, CoalescingInputs);
-entry_bench!(input_cell, InputCells);
-entry_bench!(input_cell_coalescing, CoalescingInputCells);
-entry_bench!(constant, Constants);
-entry_bench!(never, Nevers);
-entry_bench!(cell_loop, CellLoops);
-entry_bench!(state_loop, StateLoops);
-entry_bench!(stream_loop, StreamLoops);
-entry_bench!(share, Shares);
-entry_bench!(node, Nodes);
-entry_bench!(hold, Holds);
-entry_bench!(accumulate, Accumulates);
-entry_bench!(accumulate_mut, AccumulateMuts);
-entry_bench!(scan, Scans);
-entry_bench!(merge, Merges);
-entry_bench!(or_else, OrElses);
-entry_bench!(unzip, Unzips);
-entry_bench!(split, Splits);
-entry_bench!(defer, Defers);
-entry_bench!(construct, Constructs);
-entry_bench!(map_cell, MapCells);
-entry_bench!(map_cell_state, MapStates);
-entry_bench!(lift2, Lift2s);
-entry_bench!(lift6, Lift6s);
-entry_bench!(steps, Steps);
-entry_bench!(steps_with_current, StepsWithCurrents);
-entry_bench!(calm, Calms);
-entry_bench!(switch_cell, SwitchCells);
-entry_bench!(switch_cell_state, SwitchStates);
-entry_bench!(switch_stream, SwitchStreams);
-
-library_benchmark_group!(
-    name = build;
-    benchmarks =
-        runtime_local, empty_build, empty_build_anchored,
-        input, input_coalescing, input_cell, input_cell_coalescing, constant, never,
-        cell_loop, state_loop, stream_loop,
-        share, node, hold, accumulate, accumulate_mut, scan, merge, or_else, unzip, split, defer,
-        construct,
-        map_cell, map_cell_state, lift2, lift6, steps, steps_with_current, calm,
-        switch_cell, switch_cell_state, switch_stream
+with_entries!(
+    build,
+    Local,
+    [runtime_local, empty_build, empty_build_anchored]
 );

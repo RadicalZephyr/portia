@@ -8,7 +8,7 @@
 
 use portia::{
     BuildContext, Builder, Cell, CellLoop, CollectionPolicy, Input, Lift, Local, Mode, Runtime,
-    Shared, Source, State, StateLoop, Stream, StreamLoop, Trace,
+    Shared, Source, State, StateLoop, Stream, StreamLoop, Threaded, Trace,
 };
 
 use crate::Frame;
@@ -22,7 +22,8 @@ pub const N: usize = 100;
 pub enum Size {
     /// A fresh runtime.
     Empty,
-    /// The frame shape's 10,002 nodes.
+    /// The frame shape's 10,002 nodes. The shape is `Local`, so only
+    /// `Local` entries are measured at this size.
     Frame,
 }
 
@@ -57,6 +58,22 @@ impl Setting for Local {
 
     fn runtime(size: Size) -> Runtime {
         size.runtime()
+    }
+}
+
+impl Setting for Threaded {
+    type Mode = Threaded;
+
+    const SIZES: &'static [Size] = &[Size::Empty];
+
+    fn runtime(size: Size) -> Runtime<Threaded> {
+        assert!(
+            matches!(size, Size::Empty),
+            "Threaded entries are measured on a fresh runtime only"
+        );
+        let mut graph = Runtime::threaded();
+        graph.set_collection_policy(CollectionPolicy::Manual);
+        graph
     }
 }
 
@@ -129,8 +146,33 @@ macro_rules! entry {
         $(#[$doc])*
         pub struct $name<S: Setting>(Calls<S, $p, $m>);
 
-        impl Entry for $name<Local> {
-            type Setting = Local;
+        entry!(@direct $name, $nodes, Local, |$pb| $prerequisite, |$b, $arg| $call);
+        entry!(@direct $name, $nodes, Threaded, |$pb| $prerequisite, |$b, $arg| $call);
+
+        #[cfg(test)]
+        mod $test {
+            use super::*;
+
+            #[test]
+            fn local() {
+                tests::makes_its_nodes::<$name<Local>>();
+            }
+
+            #[test]
+            fn threaded() {
+                tests::makes_its_nodes::<$name<Threaded>>();
+            }
+        }
+    };
+
+    // A setting whose calls are made on the build context itself.
+    (
+        @direct $name:ident, $nodes:expr, $setting:ident,
+        |$pb:ident| $prerequisite:expr,
+        |$b:ident, $arg:pat_param| $call:expr
+    ) => {
+        impl Entry for $name<$setting> {
+            type Setting = $setting;
 
             const NODES: usize = $nodes;
 
@@ -142,20 +184,25 @@ macro_rules! entry {
                 self.0.run(|$b, $arg| $call);
             }
 
-            fn runtime(&self) -> &Runtime {
+            fn runtime(&self) -> &Runtime<$setting> {
                 &self.0.graph
             }
         }
+    };
+}
 
-        #[cfg(test)]
-        mod $test {
-            use super::*;
+/// A cell for a call to consume: a hold over a never.
+macro_rules! cell {
+    ($b:ident) => {
+        $b.never::<u64>().hold($b, 0u64)
+    };
+}
 
-            #[test]
-            fn local() {
-                tests::makes_its_nodes::<$name<Local>>();
-            }
-        }
+/// A state for a call to consume: an in-place accumulator's, over a never.
+macro_rules! state {
+    ($b:ident) => {
+        $b.never::<u64>()
+            .accumulate_mut($b, 0u64, |x, s: &mut u64| *s ^= x)
     };
 }
 
@@ -324,42 +371,31 @@ entry!(
     Stream<u64> => |b, s| s.construct(b, |_, x: u64| x),
 );
 
-/// A cell for a call to consume: a hold over a never.
-fn cell(b: &mut BuildContext<Local>) -> Cell<u64> {
-    b.never::<u64>().hold(b, 0u64)
-}
-
-/// A state for a call to consume: an in-place accumulator's, over a never.
-fn state(b: &mut BuildContext<Local>) -> State<u64> {
-    b.never::<u64>()
-        .accumulate_mut(b, 0u64, |x, s: &mut u64| *s ^= x)
-}
-
 entry!(
     /// `map_cell` on a `Cell`.
     MapCells, map_cells, 1,
-    Cell<u64> => |b| cell(b),
+    Cell<u64> => |b| cell!(b),
     Cell<u64> => |b, c| c.map_cell(b, |x: &u64| x ^ 1),
 );
 
 entry!(
     /// `map_cell` on a `State`.
     MapStates, map_states, 1,
-    State<u64> => |b| state(b),
+    State<u64> => |b| state!(b),
     State<u64> => |b, s| s.map_cell(b, |x: &u64| x ^ 1),
 );
 
 entry!(
     /// `lift` of two cells.
     Lift2s, lift2s, 1,
-    [Cell<u64>; 2] => |b| [cell(b), cell(b)],
+    [Cell<u64>; 2] => |b| [cell!(b), cell!(b)],
     Cell<u64> => |b, [c0, c1]| (c0, c1).lift(b, |x: &u64, y: &u64| x ^ y),
 );
 
 entry!(
     /// `lift` of six cells.
     Lift6s, lift6s, 1,
-    [Cell<u64>; 6] => |b| [cell(b), cell(b), cell(b), cell(b), cell(b), cell(b)],
+    [Cell<u64>; 6] => |b| [cell!(b), cell!(b), cell!(b), cell!(b), cell!(b), cell!(b)],
     Cell<u64> => |b, [c0, c1, c2, c3, c4, c5]| (c0, c1, c2, c3, c4, c5)
         .lift(b, |a: &u64, b: &u64, c: &u64, d: &u64, e: &u64, f: &u64| a ^ b ^ c ^ d ^ e ^ f),
 );
@@ -367,21 +403,21 @@ entry!(
 entry!(
     /// `steps`.
     Steps, steps, 1,
-    Cell<u64> => |b| cell(b),
+    Cell<u64> => |b| cell!(b),
     Stream<u64> => |b, c| c.steps(b),
 );
 
 entry!(
     /// `steps_with_current`.
     StepsWithCurrents, steps_with_currents, 1,
-    Cell<u64> => |b| cell(b),
+    Cell<u64> => |b| cell!(b),
     Stream<u64> => |b, c| c.steps_with_current(b),
 );
 
 entry!(
     /// `calm`: its steps, and the hold of the ones that changed.
     Calms, calms, 2,
-    Cell<u64> => |b| cell(b),
+    Cell<u64> => |b| cell!(b),
     Cell<u64> => |b, c| c.calm(b),
 );
 
@@ -389,7 +425,7 @@ entry!(
     /// `switch_cell` on a cell of cells; each outer allows one switch.
     SwitchCells, switch_cells, 1,
     Cell<Cell<u64>> => |b| {
-        let inner = cell(b);
+        let inner = cell!(b);
         b.never::<Cell<u64>>().hold(b, inner)
     },
     Cell<u64> => |b, outer| outer.switch_cell(b),
@@ -399,7 +435,7 @@ entry!(
     /// `switch_cell` on a cell of states; each outer allows one switch.
     SwitchStates, switch_states, 1,
     Cell<State<u64>> => |b| {
-        let inner = state(b);
+        let inner = state!(b);
         b.never::<State<u64>>().hold(b, inner)
     },
     State<u64> => |b, outer| outer.switch_cell(b),
