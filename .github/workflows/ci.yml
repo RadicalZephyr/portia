@@ -122,17 +122,10 @@ jobs:
           else
             echo "The base commit has no portia-bench crate, so this run only records the head."
           fi
-      # The gate reports without blocking while the benchmarks are still
-      # being laid out, since changes to them and to their build profile can
-      # still shift every count. A regression shows as a warning on the run,
-      # and the comparison is in this step's log.
+      # Only the shapes have a limit, so only a shape's regression fails
+      # this step; the build benchmarks' counts are in its log, unlimited.
       - name: Measure the head commit and compare
-        id: head
-        continue-on-error: true
         run: |
           git checkout --quiet ${{ github.event.pull_request.head.sha }}
           "$RUNNER_TEMP/install-runner"
           cargo bench -p portia-bench --bench regression
-      - name: Report a regression
-        if: steps.head.outcome == 'failure'
-        run: echo "::warning title=Instruction-count regression::The head commit regressed past the gate's limit, or its benchmarks failed to run. See the 'Measure the head commit and compare' step's log."

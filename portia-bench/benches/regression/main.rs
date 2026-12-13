@@ -1,10 +1,11 @@
 //! Instruction-count benchmarks, run in CI as the regression gate.
 //!
 //! CI runs this twice in one job, first on the base commit and then on the
-//! head commit, so the second run is compared against the first. A regression
-//! beyond the configured limit fails the run, after every benchmark has been
-//! compared. For now CI reports that failure without blocking the pull
-//! request; see the regression job in `ci.yml`.
+//! head commit, so the second run is compared against the first. Only the
+//! shapes have a limit: a shape that regresses beyond it fails the run, and
+//! the pull request, after every benchmark has been compared. The build
+//! groups are reported without one, since their counts move with inlining
+//! choices elsewhere in the program; `build_benches` says how to read them.
 
 /// A benchmark of one entry in one setting, named for its entrypoint: at
 /// `both` sizes, or on a fresh runtime only (`empty`).
@@ -100,7 +101,7 @@ mod tx_build_benches;
 mod tx_build_portable_benches;
 mod tx_build_threaded_benches;
 
-use gungraun::{Callgrind, EventKind, LibraryBenchmarkConfig, main};
+use gungraun::main;
 
 use build_benches::build;
 use build_portable_benches::build_portable;
@@ -111,9 +112,11 @@ use tx_build_portable_benches::tx_build_portable;
 use tx_build_threaded_benches::tx_build_threaded;
 
 main!(
-    config = LibraryBenchmarkConfig::default()
-        .tool(Callgrind::default().soft_limits([(EventKind::Ir, 5.0)]));
-    library_benchmark_groups =
-        shapes, build, build_threaded, build_portable,
-        tx_build, tx_build_threaded, tx_build_portable
+    library_benchmark_groups = shapes,
+    build,
+    build_threaded,
+    build_portable,
+    tx_build,
+    tx_build_threaded,
+    tx_build_portable
 );

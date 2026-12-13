@@ -1,7 +1,9 @@
 //! The benchmark shapes driven through transactions, each with its build
 //! included.
 
-use gungraun::{library_benchmark, library_benchmark_group};
+use gungraun::{
+    Callgrind, EventKind, LibraryBenchmarkConfig, library_benchmark, library_benchmark_group,
+};
 use std::hint::black_box;
 
 use portia_bench::{FanOut, Frame, Shallow};
@@ -55,4 +57,13 @@ fn fan_out() -> u64 {
     black_box(shape.sum())
 }
 
-library_benchmark_group!(name = shapes; benchmarks = shallow, frame, frame_unbatched, fan_out);
+// The gate's limit is on this group alone. The shapes are whole
+// workloads, where an inlining change moves a count by under 0.2%; the
+// build benchmarks' counts move by up to 12% when a function gains a second
+// caller, so they are reported without a limit (see `build_benches`).
+library_benchmark_group!(
+    name = shapes;
+    config = LibraryBenchmarkConfig::default()
+        .tool(Callgrind::default().soft_limits([(EventKind::Ir, 5.0)]));
+    benchmarks = shallow, frame, frame_unbatched, fan_out
+);
