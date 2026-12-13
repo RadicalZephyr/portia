@@ -108,7 +108,7 @@
 use gungraun::{library_benchmark, library_benchmark_group};
 use std::hint::black_box;
 
-use portia::{Anchored, Runtime};
+use portia::{Anchored, Local, Runtime};
 use portia_bench::build::{
     AccumulateMuts, Accumulates, Calms, CellLoops, CoalescingInputCells, CoalescingInputs,
     Constants, Constructs, Defers, Entry, Holds, InputCells, Inputs, Lift2s, Lift6s, MapCells,
@@ -145,9 +145,9 @@ fn empty_build_anchored(mut graph: Runtime) -> (Runtime, Anchored<()>) {
 macro_rules! entry_bench {
     ($name:ident, $entry:ident) => {
         #[library_benchmark]
-        #[bench::empty(args = (Size::Empty), setup = self::$entry::setup)]
-        #[bench::frame(args = (Size::Frame), setup = self::$entry::setup)]
-        fn $name(mut entry: $entry) -> $entry {
+        #[bench::empty(args = (Size::Empty), setup = self::$entry::<Local>::setup)]
+        #[bench::frame(args = (Size::Frame), setup = self::$entry::<Local>::setup)]
+        fn $name(mut entry: $entry<Local>) -> $entry<Local> {
             entry.run();
             black_box(entry)
         }
