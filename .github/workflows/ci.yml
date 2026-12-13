@@ -36,7 +36,8 @@ jobs:
     env:
       # The oracle's random programs, and every other property test, run on
       # one seed, so a run's result is reproducible and a new failure points
-      # at the change that caused it. oracle-fresh.yml runs fresh seeds.
+      # at the change that caused it. fresh-seeds.yml runs them all nightly
+      # on fresh seeds.
       PROPTEST_RNG_SEED: "20261212"
     strategy:
       matrix:
