@@ -149,8 +149,9 @@ fn fan_out(c: &mut Criterion) {
 /// `baseline` at the same boundary. See [`portia_bench::growth`].
 ///
 /// Most of a crossing's cost is kernel time, remapping and faulting in
-/// pages, which a busy machine makes noisy: run it on an idle one, after
-/// `ijust idle-machine`, and `ijust idle-machine-reset` afterwards.
+/// pages, which a busy machine makes noisy: run it on an idle one, with
+/// CPU boost off, the performance governor, and no updates, backups or
+/// other programs running.
 ///
 /// Each build runs on an arena made in `iter_batched`'s setup and hands it
 /// back, so neither the setup nor the drop is timed.
