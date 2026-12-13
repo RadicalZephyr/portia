@@ -1156,10 +1156,13 @@ impl<M: Mode> Runtime<M> {
     /// The arena grows by doubling, and the build that finds it full pays
     /// to move every node already in it. A program that knows it is about
     /// to build a large graph, or that its constructs will build often,
-    /// can pay for that once, at setup. Only the arena is reserved: a
-    /// build still allocates what its nodes hold and its own bookkeeping.
+    /// can pay for that once, at setup. The list of the nodes a transaction
+    /// created, which every new node joins, is reserved too, since it is
+    /// cleared at each transaction but never shrinks. Nothing else is: a
+    /// build still allocates what its nodes hold and its other bookkeeping.
     pub fn reserve_nodes(&mut self, additional: usize) {
         self.build.store.reserve(additional);
+        self.build.s.created.reserve(additional);
     }
 
     /// Not API: the slots the arena holds before a build grows it, freed
@@ -1169,6 +1172,15 @@ impl<M: Mode> Runtime<M> {
     #[doc(hidden)]
     pub fn arena_capacity(&self) -> usize {
         self.build.store.capacity()
+    }
+
+    /// Not API: how many nodes a transaction can create before the list of
+    /// them grows. For portia-bench's tests, which check that a benchmark's
+    /// build doesn't grow it either.
+    #[cfg(feature = "bench-internals")]
+    #[doc(hidden)]
+    pub fn created_capacity(&self) -> usize {
+        self.build.s.created.capacity()
     }
 
     /// With `true`, collects after every unit, whatever the policy, so that

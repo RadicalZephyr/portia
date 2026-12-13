@@ -697,6 +697,7 @@ mod tests {
             let mut entry = E::setup(size);
             let live = entry.runtime().live_nodes();
             let capacity = entry.runtime().arena_capacity();
+            let created = entry.runtime().created_capacity();
             entry.run();
             assert_eq!(
                 entry.runtime().live_nodes(),
@@ -707,6 +708,11 @@ mod tests {
                 entry.runtime().arena_capacity(),
                 capacity,
                 "{size:?}: the build grew the arena"
+            );
+            assert_eq!(
+                entry.runtime().created_capacity(),
+                created,
+                "{size:?}: the build grew the list of the nodes it created"
             );
         }
     }
