@@ -105,8 +105,11 @@ jobs:
       # checkout installs the runner its own lockfile names. On a pull request
       # that bumps gungraun the base and head need different runners. Each
       # gungraun release has a runner binary, which takes seconds to fetch
-      # where cargo install takes about a minute to build it; a version
-      # without one is built instead.
+      # where cargo install takes about a minute to build it. The script
+      # fetches it only for a version whose SHA-256 is pinned below, since a
+      # release's assets can be replaced and a crates.io version can't; any
+      # other version, or a fetch or a check that fails, is built instead.
+      # To pin a version, add its hash from the release's .sha256 file.
       - name: Write the runner install script
         run: |
           cat > "$RUNNER_TEMP/install-runner" <<'EOF'
@@ -122,17 +125,22 @@ jobs:
             echo "gungraun-runner $version is already installed"
             exit 0
           fi
+          case "$version" in
+            0.20.0) sha256=b3b39d4243e43597512a1f79016a1f38cbf90e5869c0c2535fe4097c69ed91aa ;;
+            *) sha256= ;;
+          esac
           name="gungraun-runner-v$version-x86_64-unknown-linux-gnu"
           url="https://github.com/gungraun/gungraun/releases/download/v$version/$name.tar.gz"
           dir=$(mktemp -d)
-          if curl -fsSL --retry 3 -o "$dir/$name.tar.gz" "$url" &&
-            curl -fsSL --retry 3 -o "$dir/$name.tar.gz.sha256" "$url.sha256" &&
-            (cd "$dir" && sha256sum -c "$name.tar.gz.sha256") &&
-            tar -xzf "$dir/$name.tar.gz" -C "$dir"; then
-            mkdir -p "$bin"
-            install -m 755 "$dir/$name/gungraun-runner" "$bin/gungraun-runner"
+          if [ -n "$sha256" ] &&
+            curl -fsSL --retry 3 -o "$dir/$name.tar.gz" "$url" &&
+            echo "$sha256  $dir/$name.tar.gz" | sha256sum -c - &&
+            tar -xzf "$dir/$name.tar.gz" -C "$dir" &&
+            mkdir -p "$bin" &&
+            install -m 755 "$dir/$name/gungraun-runner" "$bin/gungraun-runner"; then
+            :
           else
-            echo "No release binary of gungraun-runner $version, so building it" >&2
+            echo "No pinned release binary of gungraun-runner $version, so building it" >&2
             cargo install gungraun-runner --version "$version" --locked --force
           fi
           rm -rf "$dir"
