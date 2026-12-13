@@ -12,9 +12,6 @@ on:
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: -D warnings
-  # The runner image's own GHC, from GHCup, comes first on the PATH and has
-  # no HUnit; apt's HUnit is registered with apt's GHC.
-  PORTIA_GHC: /usr/bin/ghc
 
 jobs:
   oracle:
@@ -24,10 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - name: Install GHC
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ghc libghc-hunit-dev
+      - uses: ./.github/actions/ghc
       # The seed is chosen here, not by the tests, so the run's page shows
       # it whether or not anything fails. A failure also prints it, with
       # the shard and the program.
