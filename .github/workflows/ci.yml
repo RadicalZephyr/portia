@@ -105,7 +105,10 @@ jobs:
           sudo apt-get install -y valgrind
       # The runner refuses a gungraun library of any other version, so each
       # checkout installs the runner its own lockfile names. On a pull request
-      # that bumps gungraun the base and head need different runners.
+      # that bumps gungraun the base and head need different runners. Each
+      # gungraun release has a runner binary, which takes seconds to fetch
+      # where cargo install takes about a minute to build it; a version
+      # without one is built instead.
       - name: Write the runner install script
         run: |
           cat > "$RUNNER_TEMP/install-runner" <<'EOF'
@@ -116,7 +119,26 @@ jobs:
             echo "Cargo.lock names no gungraun version" >&2
             exit 1
           fi
-          cargo install gungraun-runner --version "$version" --locked
+          bin="${CARGO_HOME:-$HOME/.cargo}/bin"
+          if [ "$("$bin/gungraun-runner" --version 2>/dev/null)" = "gungraun-runner $version" ]; then
+            echo "gungraun-runner $version is already installed"
+            exit 0
+          fi
+          name="gungraun-runner-v$version-x86_64-unknown-linux-gnu"
+          url="https://github.com/gungraun/gungraun/releases/download/v$version/$name.tar.gz"
+          dir=$(mktemp -d)
+          if curl -fsSL --retry 3 -o "$dir/$name.tar.gz" "$url" &&
+            curl -fsSL --retry 3 -o "$dir/$name.tar.gz.sha256" "$url.sha256" &&
+            (cd "$dir" && sha256sum -c "$name.tar.gz.sha256") &&
+            tar -xzf "$dir/$name.tar.gz" -C "$dir"; then
+            mkdir -p "$bin"
+            install -m 755 "$dir/$name/gungraun-runner" "$bin/gungraun-runner"
+          else
+            echo "No release binary of gungraun-runner $version, so building it" >&2
+            cargo install gungraun-runner --version "$version" --locked --force
+          fi
+          rm -rf "$dir"
+          gungraun-runner --version
           EOF
           chmod +x "$RUNNER_TEMP/install-runner"
       - name: Measure the base commit
