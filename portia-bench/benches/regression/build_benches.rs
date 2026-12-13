@@ -48,9 +48,15 @@
 //! benchmark, by about 12% when that happened. No boundary in the
 //! benchmark helps: the inlining that moves is inside portia.
 //!
-//! So a moved count is something to explain before it's a regression.
-//! Gungraun keeps each benchmark's callgrind output under
-//! `target/gungraun`, with one file per saved baseline, and
+//! The same goes for a difference between settings. `Portable`'s calls
+//! reach `Threaded`'s own primitives, so adding the `Portable` benchmarks
+//! gave `BuildContext<Threaded>::make::<ConstantNode<u64>>` a second
+//! caller, and `Threaded`'s `constant` went from 20 instructions under
+//! `Local`'s to 10% over it, with neither mode's code changed.
+//!
+//! So a moved count, or a gap between settings, is something to explain
+//! before it's a regression. Gungraun keeps each benchmark's callgrind
+//! output under `target/gungraun`, with one file per saved baseline, and
 //! `callgrind_annotate` on the old and new files lists the cost of each
 //! function. A function that appears in one list and not the other is
 //! usually the answer: it was inlined in one build and not in the other.
